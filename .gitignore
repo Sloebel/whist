@@ -10,6 +10,7 @@
 
 # production
 /build
+/functions/lib
 
 # misc
 .DS_Store
@@ -20,6 +21,7 @@
 .env.production.local
 
 npm-debug.log*
+*-debug.log
 yarn-debug.log*
 yarn-error.log*
 
