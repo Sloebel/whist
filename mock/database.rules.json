@@ -1,32 +1,69 @@
 {
   "rules": {
-    "users": { ".read": "auth != null", "$uid": { ".write": "auth != null && auth.uid === $uid" } },
     "leagues": {
       ".read": "auth != null",
-      ".write": "auth != null",
-      "list": { ".indexOn": ["active"] }
+      "lastID": { ".write": "auth != null" },
+      "list": {
+        ".indexOn": ["active"],
+        "${leagueID}": {
+          ".write": "auth != null && (!data.child('blockedBy').exists() || data.child('blockedBy').val() === auth.uid)"
+        }
+      }
+    },
+    "players": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "users": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "games": {
+      ".read": "auth != null",
+      ".write": "auth != null"
     },
     "leagueGames": {
       ".read": "auth != null",
       ".write": "auth != null",
-      "$league": { ".indexOn": ["gameID", "status"] }
+      "$leagueID": {
+        ".indexOn": ["gameID", "status"]
+      }
     },
-    "leagueGamesSummary": { ".read": "auth != null", ".write": "auth != null" },
-    "games": { ".read": "auth != null", ".write": "auth != null" },
-    "notifications": { ".read": "auth != null", ".write": "auth != null" },
-    "featureFlags": { ".read": "auth != null" },
+    "leagueGamesSummary": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
     "cardsByGame": {
-      "$game": {
-        "$round": {
+      "${gameKey}": {
+        "${round}": {
           "cardsState": {
             ".write": "auth != null && !data.exists()",
             "$uid": {
-              ".read": "auth != null && auth.uid === $uid",
-              ".write": "auth != null && auth.uid === $uid"
+              ".write": "auth.uid == $uid",
+              ".read": "auth.uid == $uid"
             }
           }
         }
       }
+    },
+    "notifications": {
+      "gameInvites": {
+        "${inviteKey}": {
+          ".read": "auth != null",
+          ".write": "newData.child('inviter/key').val() === auth.uid || data.child('inviter/key').val() === auth.uid || data.parent().child('invitedPlayers').hasChild(auth.uid)"
+        },
+        "invitedPlayers": {
+          "$uid": {
+            ".read": "auth.uid == $uid",
+            ".write": "auth.uid != null"
+          }
+        }
+      }
+    },
+    "featureFlags": {
+      ".read": true
     }
   }
 }
