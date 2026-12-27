@@ -18,6 +18,7 @@ import { Dialogs } from './constants/dialogs';
 import Dialog from './dialogs/Dialog';
 import LeagueService, { IGameInvite } from './services/LeagueSrv';
 import Loader from './common/loader/Loader';
+import DataModeBadge from './common/dataModeBadge/DataModeBadge';
 
 interface IAppProps extends RouteComponentProps {}
 
@@ -92,6 +93,7 @@ class App extends Component<IAppProps, IAppState> {
 
     return (
       <div className={this.getWrapperClassName()}>
+        <DataModeBadge />
         <img src={phoneImg} alt=""/>
         {isDesktop && (
           <label className="phone-frame-toggle">
