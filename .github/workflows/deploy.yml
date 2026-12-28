@@ -74,7 +74,7 @@ jobs:
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
-      - run: npx --yes firebase-tools@16.0.1 deploy --only functions --non-interactive
+      - run: npm run firebase:deploy -- --non-interactive
 
   # Runs only if the function was deployed.
   site:
