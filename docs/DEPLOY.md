@@ -35,20 +35,33 @@ ACCOUNT="github-deploy@$PROJECT_ID.iam.gserviceaccount.com"
 POOL="projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/github"
 
 gcloud services enable iamcredentials.googleapis.com sts.googleapis.com
-gcloud iam service-accounts create github-deploy --display-name="GitHub deploy"
+gcloud iam service-accounts describe "$ACCOUNT" >/dev/null 2>&1 ||
+  gcloud iam service-accounts create github-deploy --display-name="GitHub deploy"
 
 # Sign-in: only this repository, and only its production environment
-gcloud iam workload-identity-pools create github --location=global
+gcloud iam workload-identity-pools describe github --location=global >/dev/null 2>&1 ||
+  gcloud iam workload-identity-pools create github --location=global
+gcloud iam workload-identity-pools providers describe whist \
+  --location=global --workload-identity-pool=github >/dev/null 2>&1 ||
 gcloud iam workload-identity-pools providers create-oidc whist \
   --location=global --workload-identity-pool=github \
   --issuer-uri="https://token.actions.githubusercontent.com" \
   --attribute-mapping="google.subject=assertion.sub" \
   --attribute-condition="assertion.repository_id == '$REPO_ID' && assertion.ref == 'refs/heads/master'"
-gcloud iam service-accounts add-iam-policy-binding "$ACCOUNT" \
+# Google can take a minute to recognise the new account, so this step is retried
+TRIES=0
+until gcloud iam service-accounts add-iam-policy-binding "$ACCOUNT" \
   --role=roles/iam.workloadIdentityUser \
   --member="principal://iam.googleapis.com/$POOL/subject/repo:$REPO:environment:production"
+do
+  TRIES=$((TRIES + 1))
+  if [ "$TRIES" -ge 12 ]; then exit 1; fi
+  echo "Not ready yet, trying again in 10 seconds"
+  sleep 10
+done
 
 # Permissions: deploy functions, and the few extra things the Firebase tool checks
+gcloud iam roles describe githubDeploy --project="$PROJECT_ID" >/dev/null 2>&1 ||
 gcloud iam roles create githubDeploy --project="$PROJECT_ID" --title="GitHub deploy" --stage=GA \
   --permissions=firebase.projects.get,serviceusage.services.use,serviceusage.services.enable,artifactregistry.repositories.get
 for ROLE in roles/cloudfunctions.admin "projects/$PROJECT_ID/roles/githubDeploy"; do
@@ -67,11 +80,11 @@ echo "GCP_SERVICE_ACCOUNT = $ACCOUNT"
 )
 ```
 
-It stops at the first error. Before running it again, remove the lines that already worked.
+It stops if a step fails, and is safe to run again. If access is still denied after the retries, check that your account is an **Owner** of the project.
 
 ### 2. GitHub
 
 - **Settings → Environments → New environment**, named `production`: add yourself under **Required reviewers**, and allow only the `master` branch to deploy.
-- **Settings → Environments → github-pages**: allow only the `master` branch to deploy.
-- **Settings → Secrets and variables → Actions → Variables**: add the six `REACT_APP_*` settings from `.env`, and the two values printed by the Google Cloud step. None of them is a secret: the `REACT_APP_*` settings are part of the published site.
 - **Settings → Pages → Source**: choose **GitHub Actions**. From then on `npm run deploy` no longer updates the site.
+- After that, **Settings → Environments → github-pages**: allow only the `master` branch to deploy.
+- **Settings → Secrets and variables → Actions → Variables**: add the six `REACT_APP_*` settings from `.env`, and the two values printed by the Google Cloud step. None of them is a secret: the `REACT_APP_*` settings are part of the published site.
