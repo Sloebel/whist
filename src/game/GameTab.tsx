@@ -830,25 +830,22 @@ class GameTab extends Component<IGameTabProps, IGameTabState> {
 				setTimeout(() => currentHand !== 13 && this.goToNextHand(roundData, winner), 200);
 
 				if (this.state.claimEnabled && (currentHand as number) >= 8 && (currentHand as number) < 12) {
-					this.validateClaim(round, winner.player);
+					this.validateClaim(round);
 				}
 			});
 	}
 
-	private async validateClaim(round: number, trickWinnerPlayerIndex: number) {
-		const { players } = this.state;
+	private async validateClaim(round: number) {
+		const { leagueID } = this.props.match.params;
 		const roundData = this.getRoundData(round);
 
 		if (!roundData || roundData.claimActivated) return;
 
 		try {
 			await GameService.validateClaim({
+				leagueID,
 				gameKey: this.gameKey,
-				round,
-				trickWinnerIndex: trickWinnerPlayerIndex,
-				gamePath: `games/${this.gameKey}`,
-				players: players.map(p => ({ key: p.key })),
-				trump: roundData.trump
+				round
 			});
 		} catch {
 			return;

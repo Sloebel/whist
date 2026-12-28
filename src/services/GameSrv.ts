@@ -37,13 +37,11 @@ export default class GameService {
 		}
 	}
 
+	// the server reads the players, cards, trump and trick winner from the saved game
 	public static async validateClaim(params: {
+		leagueID: string | number;
 		gameKey: string;
 		round: number;
-		trickWinnerIndex: number;
-		gamePath: string;
-		players: { key: string }[];
-		trump: string;
 	}): Promise<{ claimApproved: boolean }> {
 		const callable = fire.functions().httpsCallable('validateClaim');
 		const result = await callable(params);
