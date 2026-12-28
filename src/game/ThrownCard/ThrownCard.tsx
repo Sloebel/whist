@@ -20,7 +20,7 @@ const ThrownCard = (props: IThrownCardProps) => {
 		if (ref.current) {
 			void ref.current.offsetHeight;
 		}
-		setStyle(to);
+		setStyle({ top: to.top, left: to.left });
 	}, [to.top, to.left]);
 
 	return (
