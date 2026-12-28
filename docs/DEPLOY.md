@@ -13,7 +13,7 @@ To go back to an earlier version, revert the pull request on `master` and deploy
 They are hosted in different places:
 
 - **Function**: runs on Firebase. The workflow uses `npm run firebase:deploy`, the same command as on your computer.
-- **Site**: hosted on GitHub Pages. On your computer, `npm run deploy` pushes the build to the `gh-pages` branch with your GitHub login, and that push updates the site. A push made by a workflow with its built-in token [does not update the site](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site), so the workflow gives the build to GitHub Pages directly, without the `gh-pages` branch.
+- **Site**: hosted on GitHub Pages. The workflow gives the build to GitHub Pages directly, so the site can only be published from GitHub Actions. The old `gh-pages` branch is no longer used.
 
 ## One-time setup
 
@@ -85,6 +85,6 @@ It stops if a step fails, and is safe to run again. If access is still denied af
 ### 2. GitHub
 
 - **Settings → Environments → New environment**, named `production`: add yourself under **Required reviewers**, and allow only the `master` branch to deploy.
-- **Settings → Pages → Source**: choose **GitHub Actions**. From then on `npm run deploy` no longer updates the site.
+- **Settings → Pages → Source**: choose **GitHub Actions**.
 - After that, **Settings → Environments → github-pages**: allow only the `master` branch to deploy.
 - **Settings → Secrets and variables → Actions → Variables**: add the six `REACT_APP_*` settings from `.env`, and the two values printed by the Google Cloud step. None of them is a secret: the `REACT_APP_*` settings are part of the published site.
