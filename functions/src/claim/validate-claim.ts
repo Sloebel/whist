@@ -3,88 +3,98 @@ import * as admin from 'firebase-admin';
 import { canClaimRemainingCards } from './claim-utils';
 
 interface ValidateClaimData {
+	leagueID: string | number;
 	gameKey: string;
 	round: number;
-	trickWinnerIndex: number;
-	gamePath: string;
-	players: { key: string }[];
-	trump: string;
 }
 
-export const validateClaim = onCall({ cors: true }, async (request) => {
+interface HandState {
+	status?: string;
+	handWinner?: number;
+}
+
+const PLAYERS_COUNT = 4;
+// The app offers a claim only after one of these tricks.
+const FIRST_CLAIM_HAND = 8;
+const LAST_CLAIM_HAND = 11;
+
+// The database returns lists as arrays, or as objects when items are missing.
+const toCards = (raw: unknown): string[] =>
+	Object.values(raw || {}).filter((card): card is string => typeof card === 'string');
+
+const getLastFinishedHand = (handsState: { [hand: string]: HandState | null } | null) =>
+	Object.entries(handsState || {})
+		.filter(([, hand]) => hand?.status === 'FINISHED')
+		.map(([key, hand]) => ({ number: Number(key), winner: hand?.handWinner }))
+		.sort((a, b) => b.number - a.number)[0];
+
+export const validateClaim = onCall({ cors: true }, async request => {
 	if (!request.auth) {
 		throw new HttpsError('unauthenticated', 'Must be authenticated to validate a claim.');
 	}
 
-	const { gameKey, round, trickWinnerIndex, gamePath, players, trump } = request.data as ValidateClaimData;
+	// The caller only says which round to check. Everything else is read from the saved game.
+	const { leagueID, gameKey, round } = (request.data || {}) as ValidateClaimData;
 
-	if (!gameKey || !round || trickWinnerIndex == null || !gamePath || !players || !trump) {
-		throw new HttpsError('invalid-argument', 'Missing required fields.');
+	if (
+		!/^\d+$/.test(String(leagueID)) ||
+		typeof gameKey !== 'string' ||
+		!/^[\w-]+$/.test(gameKey) ||
+		!Number.isInteger(round) ||
+		round < 1
+	) {
+		throw new HttpsError('invalid-argument', 'Missing or invalid fields.');
 	}
 
 	const db = admin.database();
+	const read = async (path: string) => (await db.ref(path).once('value')).val();
 
-	const snapshot = await db.ref(`cardsByGame/${gameKey}/round${round}/cardsState`).once('value');
+	const leagueGame = await read(`leagueGames/_${leagueID}/${gameKey}`);
 
-	const cardsState = snapshot.val() as {
-		[uid: string]: (string | null)[] | { [index: string]: string };
-	} | null;
+	if (!leagueGame) {
+		throw new HttpsError('not-found', 'Game not found.');
+	}
 
-	if (!cardsState) {
-		console.log('EXIT: cardsState is null');
+	const players = Object.values(
+		leagueGame.playersOrder || (await read(`leagues/list/_${leagueID}/players`)) || {}
+	) as { key: string }[];
+
+	if (!players.some(player => player.key === request.auth?.uid)) {
+		throw new HttpsError('permission-denied', 'Only players of this game can validate a claim.');
+	}
+
+	const roundPath = `games/${gameKey}/rounds/${round - 1}`;
+	const [currentRound, roundData, cardsState] = await Promise.all([
+		read(`games/${gameKey}/currentRound`),
+		read(roundPath),
+		read(`cardsByGame/${gameKey}/round${round}/cardsState`)
+	]);
+
+	const lastHand = getLastFinishedHand(roundData?.handsState);
+
+	if (
+		currentRound !== round ||
+		!roundData?.trump ||
+		roundData.claimActivated ||
+		!lastHand ||
+		lastHand.number < FIRST_CLAIM_HAND ||
+		lastHand.number > LAST_CLAIM_HAND
+	) {
 		return { claimApproved: false };
 	}
 
-	const allPlayersCards: { [playerIndex: number]: string[] } = {};
+	const claimingPlayer = lastHand.winner as number;
+	const cardsByPlayer = players.map(player => toCards(cardsState?.[player.key]));
 
-	players.forEach((player, index) => {
-		const raw = cardsState[player.key];
-
-		console.log(`player[${index}] key=${player.key} raw=`, JSON.stringify(raw));
-
-		if (!raw) return;
-
-		let cards: string[];
-
-		if (Array.isArray(raw)) {
-			cards = raw.filter((c): c is string => c !== null);
-		} else if (typeof raw === 'object') {
-			cards = Object.values(raw).filter((c): c is string => typeof c === 'string');
-		} else {
-			return;
-		}
-
-		if (cards.length > 0) {
-			allPlayersCards[index] = cards;
-		}
-	});
-
-	console.log('allPlayersCards:', JSON.stringify(allPlayersCards));
-	console.log('Player Winner Index:', trickWinnerIndex);
-	console.log('Trump:', trump);
-
-	const claimingPlayerCards = allPlayersCards[trickWinnerIndex] || [];
-
-	if (claimingPlayerCards.length === 0) {
-		console.log('EXIT: claimingPlayerCards is empty');
-		return { claimApproved: false };
-	}
-
-	const isValid = canClaimRemainingCards(claimingPlayerCards, allPlayersCards, trickWinnerIndex, trump);
-
-	console.log('claim isValid:', isValid);
-
-	const roundRef = db.ref(`${gamePath}/rounds/${round - 1}`);
+	const isValid =
+		cardsByPlayer.length === PLAYERS_COUNT &&
+		cardsByPlayer.every(cards => cards.length > 0) &&
+		canClaimRemainingCards(cardsByPlayer[claimingPlayer] || [], { ...cardsByPlayer }, claimingPlayer, roundData.trump);
 
 	if (isValid) {
-		await roundRef.update({
-			claimApproved: { player: trickWinnerIndex }
-		});
-	} else {
-		const existing = await roundRef.child('claimApproved').once('value');
-		if (existing.val() !== null) {
-			await roundRef.child('claimApproved').remove();
-		}
+		await db.ref(roundPath).update({ claimApproved: { player: claimingPlayer } });
+	} else if (roundData.claimApproved) {
+		await db.ref(`${roundPath}/claimApproved`).remove();
 	}
 
 	return { claimApproved: isValid };
