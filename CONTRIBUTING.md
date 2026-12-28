@@ -51,9 +51,10 @@ Commits inside a branch can be informal, since the squash replaces them.
 ## Pull requests
 
 1. Keep it to one task. If the title needs "and", consider splitting it.
-2. In the description, say what changed, how it was tested, and `Closes #<issue>`.
-3. Once approved, choose **Squash and merge**, then delete the branch.
-4. Update your copy:
+2. Run `npm run check`: lint, types, tests and build. GitHub runs the same command on every pull request.
+3. In the description, say what changed, how it was tested, and `Closes #<issue>`.
+4. Once approved, choose **Squash and merge**, then delete the branch.
+5. Update your copy:
 
        git checkout master
        git pull --ff-only
