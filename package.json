@@ -46,7 +46,7 @@
     "check": "npm run lint && npm run typecheck && npm test -- --watchAll=false && npm run build",
     "eject": "react-scripts eject",
     "firebase:login": "npx firebase-tools login",
-    "firebase:deploy": "npx firebase-tools deploy --only functions"
+    "firebase:deploy": "npx --yes firebase-tools@16.0.1 deploy --only functions"
   },
   "eslintConfig": {
     "extends": "react-app"

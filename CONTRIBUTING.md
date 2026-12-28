@@ -61,3 +61,7 @@ Commits inside a branch can be informal, since the squash replaces them.
        git branch -D <branch>
 
    `-D` is needed because git can't tell that a squashed branch was merged. Check that the PR is merged first.
+
+## Releases
+
+See [docs/DEPLOY.md](docs/DEPLOY.md).
