@@ -1,0 +1,92 @@
+name: Deploy
+
+# Started by hand: Actions > Deploy > Run workflow. Setup: docs/DEPLOY.md
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      REACT_APP_API_KEY: ${{ vars.REACT_APP_API_KEY }}
+      REACT_APP_AUTH_DOMAIN: ${{ vars.REACT_APP_AUTH_DOMAIN }}
+      REACT_APP_DATABASE_URL: ${{ vars.REACT_APP_DATABASE_URL }}
+      REACT_APP_PROJECT_ID: ${{ vars.REACT_APP_PROJECT_ID }}
+      REACT_APP_STORAGE_BUCKET: ${{ vars.REACT_APP_STORAGE_BUCKET }}
+      REACT_APP_MESSAGING_SENDER_ID: ${{ vars.REACT_APP_MESSAGING_SENDER_ID }}
+    steps:
+      - name: Check that all settings are filled in
+        run: |
+          missing=0
+          for name in API_KEY AUTH_DOMAIN DATABASE_URL PROJECT_ID STORAGE_BUCKET MESSAGING_SENDER_ID; do
+            variable="REACT_APP_$name"
+            if [ -z "${!variable}" ]; then
+              echo "::error::The repository variable $variable is missing."
+              missing=1
+            fi
+          done
+          exit $missing
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
+      - run: npm ci
+      - run: npm --prefix functions ci
+      - run: npm run check
+      # The site that passed the check is the one that gets published.
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: build
+
+  function:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Waits here for approval.
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: npm --prefix functions ci
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - run: npx --yes firebase-tools@16.0.1 deploy --only functions --non-interactive
+
+  # Runs only if the function was deployed.
+  site:
+    needs: function
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v5
