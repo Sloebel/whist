@@ -9,7 +9,7 @@
     "@testing-library/user-event": "^14.0.0",
     "@types/d3-array": "^2.12.3",
     "antd": "^4.0.4",
-    "firebase": "^7.13.0",
+    "firebase": "^13.5.1",
     "gh-pages": "^2.2.0",
     "lottie-react": "^2.4.1",
     "pure-swipe": "^1.0.7",
