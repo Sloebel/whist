@@ -16,12 +16,17 @@ ul.app-menu {
 	display: inline-block;
 	padding: 0px;
 	margin: 0px;
-	width: 250px;
+	width: 100%;
+	max-width: 340px;
 }
 
 ul.app-menu li {
 	display: block;
-	margin-top: 20px;
+	margin-top: 12px;
+
+	.ant-btn {
+		height: 48px;
+	}
 }
 
 $inline-header-height: 60px;

@@ -5,6 +5,8 @@ import withAuthorization from '../authentication/withAuthorization';
 import { UserContext } from '../authentication/AuthUserContext';
 import { ILeagueModel } from '../models/ILeagueModel';
 import MainMenu from './MainMenu';
+import ContinueGame from './ContinueGame';
+import LeagueService, { IGameInProgress } from '../services/LeagueSrv';
 import * as routes from './../constants/routes';
 import { Dialogs } from './../constants/dialogs';
 
@@ -13,11 +15,14 @@ interface IMainState {
 	newLeague: boolean;
 	resumeLeague: boolean;
 	loading: boolean;
+	// undefined while looking for it, null when there is none
+	gameInProgress?: IGameInProgress | null;
 }
 
 interface IMainProps extends RouteComponentProps {}
 
 class Main extends Component<IMainProps, IMainState> {
+	private latestSearch = 0;
 	private activeLeaguesRef = fire.database().ref('leagues/list').orderByChild('active').equalTo(true);
 
 	state: IMainState = {
@@ -32,6 +37,7 @@ class Main extends Component<IMainProps, IMainState> {
 	}
 
 	componentWillUnmount() {
+		this.latestSearch++;
 		this.activeLeaguesRef.off('value');
 	}
 
@@ -44,15 +50,42 @@ class Main extends Component<IMainProps, IMainState> {
 				// so we can query the user's leagues directly instead of fetching all active
 				// leagues and filtering client-side.
 
-				this.setState({
-					activeLeagues: Object.values(snapshot.val() as Record<string, ILeagueModel>).filter(({ players }) =>
-						Object.values(players).some(({ key }) => key === userId)
-					),
-					loading: false
-				});
+				const activeLeagues = Object.values(snapshot.val() as Record<string, ILeagueModel>).filter(({ players }) =>
+					Object.values(players).some(({ key }) => key === userId)
+				);
+
+				this.setState({ activeLeagues, loading: false });
+				this.findGameInProgress(activeLeagues);
+			} else {
+				this.setState({ gameInProgress: null });
 			}
 		});
 	}
+
+	private async findGameInProgress(activeLeagues: ILeagueModel[]) {
+		const search = ++this.latestSearch;
+		let gameInProgress: IGameInProgress | null = null;
+
+		try {
+			gameInProgress = await LeagueService.findGameInProgress(activeLeagues);
+		} catch (error) {
+			console.error('Could not look for a game in progress', error);
+		}
+
+		// skip the answer if the leagues changed or the player left while waiting for it
+		if (search === this.latestSearch) {
+			this.setState({ gameInProgress });
+		}
+	}
+
+	private continueGame = () => {
+		const { gameInProgress } = this.state;
+
+		if (gameInProgress) {
+			const { leagueID, gameID } = gameInProgress;
+			this.props.history.push(`${routes.LEAGUE}/${leagueID}${routes.GAME}/${gameID}`);
+		}
+	};
 
 	private showResumeLeagueDialog = () => {
 		this.setState({ resumeLeague: true });
@@ -81,6 +114,11 @@ class Main extends Component<IMainProps, IMainState> {
 	render() {
 		return (
 			<div className="app-main">
+				<ContinueGame
+					game={this.state.gameInProgress}
+					hasLeagues={this.state.activeLeagues.length > 0}
+					onContinue={this.continueGame}
+				/>
 				<MainMenu
 					items={[
 						{
@@ -104,7 +142,6 @@ class Main extends Component<IMainProps, IMainState> {
 							}
 						},
 						{ text: 'Leagues Score Board', onClick: () => this.props.history.push(routes.SCORE_BOARD) },
-						{ text: 'Settings' },
 						{
 							text: 'Sign Out',
 							onClick: auth.signOut
