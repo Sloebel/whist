@@ -9,7 +9,7 @@ import { ILeagueModel } from '../models/ILeagueModel';
 import { IPlayer } from '../models/IPlayerModel';
 import { ISuccessRate, IPlayerScoresSummary } from '../models/IPlayerModel';
 import { IRoundData, GameWithMeta } from '../models/IGameModel';
-import { computePlayerGameStats, computeCumulativeScores, PlayerGameStats } from '../utils/league-stats';
+import { computePlayerGameStats, computeCumulativeScores, formatSuccessRate, PlayerGameStats } from '../utils/league-stats';
 import WinnerCelebration from './WinnerCelebration/WinnerCelebration';
 
 import './LeagueSummary.scss';
@@ -648,7 +648,7 @@ export default class LeagueSummary extends Component<LeagueSummaryProps, LeagueS
 	calculateRate = (games: IPlayerScoresSummary[], prop: string) =>
 		this.toPercentage(this.preCalculateRate(games, prop));
 
-	toPercentage = ({ wins, total }: ISuccessRate) => Number.parseFloat(String((wins / total) * 100)).toFixed(0);
+	toPercentage = (rate: ISuccessRate) => formatSuccessRate(rate);
 
 	preCalculateRate = (games: IPlayerScoresSummary[], prop: string): ISuccessRate =>
 		games.reduce(

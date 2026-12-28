@@ -1,6 +1,11 @@
-import { IPlayer, IPlayerScoresSummary } from '../models/IPlayerModel';
+import { IPlayer, IPlayerScoresSummary, ISuccessRate } from '../models/IPlayerModel';
 import { GameWithMeta } from '../models/IGameModel';
 import { LEAGUE_SCORE_THRESHOLD } from '../constants/scores';
+
+export function formatSuccessRate({ wins, total }: ISuccessRate): string {
+	if (!total) return '0';
+	return Number.parseFloat(String((wins / total) * 100)).toFixed(0);
+}
 
 export interface PlayerGameStats {
 	gameWins: number;
