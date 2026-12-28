@@ -8,6 +8,13 @@
 
 To go back to an earlier version, revert the pull request on `master` and deploy again.
 
+## Why the function and the site are deployed differently
+
+They are hosted in different places:
+
+- **Function**: runs on Firebase. The workflow uses `npm run firebase:deploy`, the same command as on your computer.
+- **Site**: hosted on GitHub Pages. On your computer, `npm run deploy` pushes the build to the `gh-pages` branch with your GitHub login, and that push updates the site. A push made by a workflow with its built-in token [does not update the site](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site), so the workflow gives the build to GitHub Pages directly, without the `gh-pages` branch.
+
 ## One-time setup
 
 ### 1. Google Cloud
