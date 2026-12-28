@@ -58,6 +58,9 @@
     ]
   },
   "overrides": {
+    "@grpc/proto-loader": {
+      "protobufjs": "^7.6.6"
+    },
     "sockjs": {
       "websocket-driver": "^0.8.3"
     }
