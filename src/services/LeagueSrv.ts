@@ -1,3 +1,4 @@
+import type firebase from 'firebase/compat/app';
 import { fire } from '../firebase';
 import { ILeagueModel } from '../models/ILeagueModel';
 import { IPlayer } from '../models/IPlayerModel';
@@ -108,7 +109,7 @@ export default class LeagueService {
 		invited: IInvited,
 		gameInvitesRef: firebase.database.Reference
 	): Promise<firebase.database.Reference[]> {
-		const sets: Promise<firebase.database.Reference>[] = [];
+		const sets: PromiseLike<firebase.database.Reference>[] = [];
 
 		Object.keys(invited).forEach(playerKey => {
 			const promise = gameInvitesRef.child(`invitedPlayers/${playerKey}`).push(invited[playerKey]);

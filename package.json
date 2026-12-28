@@ -7,7 +7,7 @@
     "@testing-library/jest-dom": "^5.17.0",
     "@testing-library/react": "^14.0.0",
     "antd": "^4.0.4",
-    "firebase": "^7.13.0",
+    "firebase": "^12.19.0",
     "lottie-react": "^2.4.1",
     "pure-swipe": "^1.0.7",
     "react": "^18.2.0",
@@ -44,6 +44,12 @@
   },
   "eslintConfig": {
     "extends": "react-app"
+  },
+  "jest": {
+    "moduleNameMapper": {
+      "^@firebase/auth$": "<rootDir>/node_modules/@firebase/auth/dist/browser-cjs/index.js",
+      "^@firebase/auth/internal$": "<rootDir>/node_modules/@firebase/auth/dist/browser-cjs/internal.js"
+    }
   },
   "browserslist": {
     "production": [
