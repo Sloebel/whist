@@ -42,8 +42,27 @@
 }
 
 .game-pad-container {
+	/* Row heights. The first set keeps both rows of cards visible on a 375 x 548 screen. */
+	--seat-row-height: 74px;
+	--trick-height: 176px;
+	--bid-button-height: 44px;
+	--numbers-pad-height: calc(2 * var(--bid-button-height) + 16px);
+
+	@media (min-height: 640px) {
+		--trick-height: 200px;
+		--bid-button-height: 48px;
+	}
+
+	@media (min-height: 760px) {
+		.mobile-mode & {
+			--seat-row-height: 84px;
+			--trick-height: 236px;
+			--bid-button-height: 54px;
+		}
+	}
+
 	margin-top: 0;
-	padding-top: 8px;
+	padding-top: 4px;
 	display: block;
 	width: 100%;
 	height: 100%;
@@ -55,8 +74,11 @@
 
 	h3 {
 		color: inherit;
-		margin-bottom: 12px;
-		padding-left: 6px;
+		height: 26px;
+		margin-bottom: 0;
+		padding-left: 12px;
+		font-size: 16px;
+		line-height: 26px;
 	}
 
 	.segment {
@@ -80,21 +102,73 @@
 		color: var(--missed);
 	}
 
-	.number-pad-placement {
+	h3 + .ant-row {
+		height: var(--seat-row-height);
+	}
+
+	.round-status {
+		line-height: 20px;
+
+		.toggle-sound-btn {
+			position: absolute;
+			top: -5px;
+			left: 72px;
+		}
+
+		/* Beside "Round", so the row keeps its height */
+		.fell-indicator,
+		.factor-indicator {
+			position: absolute;
+			top: -25px;
+			left: 72px;
+			margin: 0;
+			white-space: nowrap;
+			font-weight: 600;
+		}
+	}
+
+	.trick-placement {
 		width: 148px;
-		height: 188px;
+	}
+
+	/* The thrown cards are placed around a 188px high area (CARD_MARKER_HEIGHT). Keep it centred on the trick row. */
+	.thrown-cards-marker {
+		position: relative;
+		top: calc((var(--trick-height) - 188px) / 2);
+	}
+
+	.thrown-cards-marker + .ant-row {
+		height: var(--trick-height);
+		align-items: center;
+	}
+
+	&.with-numbers-pad .thrown-cards-marker + .ant-row {
+		height: calc(var(--trick-height) - var(--numbers-pad-height));
+	}
+
+	.own-seat-row {
+		position: relative;
+		z-index: 1;
+		height: var(--seat-row-height);
+		align-items: center;
+	}
+
+	.numbers-pad-row {
+		position: relative;
+		z-index: 1;
+		height: var(--numbers-pad-height);
+		padding-top: 4px;
 	}
 
 	.confirm-trump-bid {
-		display: flex;
-		justify-content: center;
-		padding: 8px 0;
-		z-index: 2;
-		position: relative;
+		position: absolute;
+		left: 12px;
+		top: 50%;
+		transform: translateY(-50%);
 
 		.ant-btn {
-			min-width: 160px;
-			height: 44px;
+			height: 48px;
+			padding: 0 12px;
 			font-size: 16px;
 		}
 	}
@@ -105,6 +179,8 @@
 		border-color: var(--seat);
 		border-left-width: 1px;
 		border-radius: 10px !important;
+		padding: 4px 12px;
+		line-height: 20px;
 		color: var(--on-dark);
 
 		&::before {
@@ -162,6 +238,13 @@
 		width: 100%;
 		// height: 100%;
 		z-index: 1;
+
+		/* Short screens: keep the thrown cards clear of the names on the seats */
+		@media (max-height: 639px) {
+			img {
+				transform: scale(0.85);
+			}
+		}
 	}
 
 	.revealed-cards-container {
@@ -205,7 +288,7 @@
 	.claim-controls {
 		display: flex;
 		justify-content: center;
-		padding: 12px 0;
+		padding: 2px 0;
 		z-index: 2;
 		position: relative;
 
@@ -219,6 +302,5 @@
 			transition: all 0.25s ease;
 			box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
 		}
-
 	}
 }

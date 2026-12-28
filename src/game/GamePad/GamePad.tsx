@@ -500,6 +500,7 @@ class GamePad extends Component<GamePadProps, GamePadState> {
 		const showResetBids = inputMode === INPUT_MODE.BID && hasAnyBid && !hasAnyWon && (!isRemote || isDealer);
 		const showPassButton =
 			isRemote && inputMode === INPUT_MODE.BID && typeof currentRoundData.highestBidder !== 'number';
+		const showNumbersPad = !isRemote || inputMode !== INPUT_MODE.WON;
 		const showConfirmTrumpBid =
 			this.isTrumpBidding() &&
 			GamePad.getResolvedTrumpWinner(currentRoundData.trumpBidding) === devicePlayerIndex;
@@ -513,13 +514,15 @@ class GamePad extends Component<GamePadProps, GamePadState> {
 		return (
 			<Radio.Group
 				buttonStyle="solid"
-				className={`game-pad-container ${fell ? 'round-fell' : ''} ${devicePlayerPassed ? 'own-passed' : ''}`}
+				className={`game-pad-container ${fell ? 'round-fell' : ''} ${devicePlayerPassed ? 'own-passed' : ''} ${
+					showNumbersPad ? 'with-numbers-pad' : ''
+				}`}
 				onChange={this.setSelectedPlayer}
 				value={selectedPlayer}
 			>
 				<h3>Round: {round}</h3>
 				<Row justify="space-around">
-					<Col>
+					<Col className="round-status">
 						<Switch
 							onChange={this.handleSwitchMode}
 							checkedChildren={isRemote ? ' Play ' : ' Won '}
@@ -567,20 +570,10 @@ class GamePad extends Component<GamePadProps, GamePadState> {
 
 				<Row justify="space-around">
 					<Col className="item item4">{playersButtons[nextPlayerIndex(devicePlayerIndex!)]}</Col>
-					<Col style={{ zIndex: 1 }}>
-						{isRemote && inputMode === INPUT_MODE.WON ? (
-							<div className="number-pad-placement"></div>
-						) : (
-							<NumbersPad
-								disabledNumber={this.calculateDisableNum()}
-								onSelect={this.handleNumberSelect}
-								disabled={this.isNumberPadDisabled()}
-							/>
-						)}
-					</Col>
+					<Col className="trick-placement"></Col>
 					<Col className="item item6">{playersButtons[nextPlayerIndex(devicePlayerIndex! + 2)]}</Col>
 				</Row>
-				<Row justify="center" style={{ position: 'relative', zIndex: 1 }}>
+				<Row justify="center" className="own-seat-row">
 					<Col className="item item8">{playersButtons[devicePlayerIndex!]}</Col>
 					{showReorderPlayers && (
 						<div>
@@ -620,12 +613,22 @@ class GamePad extends Component<GamePadProps, GamePadState> {
 							<span className="reset-label">Reset Bids</span>
 						</div>
 					)}
+
+					{showConfirmTrumpBid && (
+						<div className="confirm-trump-bid">
+							<Button className="btn-action" onClick={this.confirmTrumpBidding}>
+								Confirm Bid
+							</Button>
+						</div>
+					)}
 				</Row>
-				{showConfirmTrumpBid && (
-					<div className="confirm-trump-bid">
-						<Button className="btn-action" onClick={this.confirmTrumpBidding}>
-							Confirm Bid
-						</Button>
+				{showNumbersPad && (
+					<div className="numbers-pad-row">
+						<NumbersPad
+							disabledNumber={this.calculateDisableNum()}
+							onSelect={this.handleNumberSelect}
+							disabled={this.isNumberPadDisabled()}
+						/>
 					</div>
 				)}
 				{isRemote && this.getThrownCardsPlacement()}
