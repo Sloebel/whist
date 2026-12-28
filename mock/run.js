@@ -1,5 +1,6 @@
 // Runs inside `firebase emulators:exec`: fills the emulators, then starts the app.
 const path = require('path');
+const { createRequire } = require('module');
 const { spawn } = require('child_process');
 const { PASSWORD, PLAYERS, createSeedData } = require('./seed-data');
 
@@ -12,18 +13,22 @@ if (!auth || !database) {
 	process.exit(1);
 }
 
-const admin = require(path.join(root, 'functions/node_modules/firebase-admin'));
+// The admin SDK is one of the function's packages.
+const requireFromFunctions = createRequire(path.join(root, 'functions/package.json'));
+const { initializeApp, deleteApp } = requireFromFunctions('firebase-admin/app');
+const { getAuth } = requireFromFunctions('firebase-admin/auth');
+const { getDatabase } = requireFromFunctions('firebase-admin/database');
 
 async function seed() {
-	const app = admin.initializeApp({ projectId: 'demo-whist', databaseURL: `http://${database}?ns=demo-whist` });
+	const app = initializeApp({ projectId: 'demo-whist', databaseURL: `http://${database}?ns=demo-whist` });
 
 	await Promise.all(
 		PLAYERS.map(({ key, email, nickname }) =>
-			app.auth().createUser({ uid: key, email, password: PASSWORD, displayName: nickname })
+			getAuth(app).createUser({ uid: key, email, password: PASSWORD, displayName: nickname })
 		)
 	);
-	await app.database().ref().set(createSeedData());
-	await app.delete();
+	await getDatabase(app).ref().set(createSeedData());
+	await deleteApp(app);
 }
 
 seed().then(
