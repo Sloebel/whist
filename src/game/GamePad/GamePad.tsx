@@ -513,7 +513,7 @@ class GamePad extends Component<GamePadProps, GamePadState> {
 		return (
 			<Radio.Group
 				buttonStyle="solid"
-				className={`game-pad-container ${fell ? 'round-fell' : ''}`}
+				className={`game-pad-container ${fell ? 'round-fell' : ''} ${devicePlayerPassed ? 'own-passed' : ''}`}
 				onChange={this.setSelectedPlayer}
 				value={selectedPlayer}
 			>
@@ -623,7 +623,7 @@ class GamePad extends Component<GamePadProps, GamePadState> {
 				</Row>
 				{showConfirmTrumpBid && (
 					<div className="confirm-trump-bid">
-						<Button type="primary" onClick={this.confirmTrumpBidding}>
+						<Button className="btn-action" onClick={this.confirmTrumpBidding}>
 							Confirm Bid
 						</Button>
 					</div>
@@ -796,7 +796,7 @@ class GamePad extends Component<GamePadProps, GamePadState> {
 			const isTrumpHighest = isTrumpBidding && trumpHighestBidderIndex === playerIndex;
 
 			const badgeProps = isTrumpHighest
-				? { count: 'HB', style: { backgroundColor: '#f5222d' } }
+				? { count: 'HB' }
 				: { dot: highestBidder === playerIndex };
 
 			return (

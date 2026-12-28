@@ -4,7 +4,7 @@
 #root {
 	@include full-view();
 	overflow: auto;
-	background: rgb(var(--accent-rgb));
+	background: var(--table);
 }
 
 .full-view {
@@ -118,6 +118,8 @@ $inline-header-height: 60px;
 
 .app {
 	overflow: hidden;
+	background: var(--surface);
+	color: var(--ink);
 
 	& header,
 	& .app-main,
@@ -127,7 +129,7 @@ $inline-header-height: 60px;
 
 	& .loader {
 		.ant-spin-dot i {
-			background-color: #000;
+			background-color: var(--primary);
 		}
 
 		&.with-mask {
@@ -135,14 +137,14 @@ $inline-header-height: 60px;
 			z-index: 999;
 
 			.ant-spin-dot i {
-				background-color: red;
+				background-color: var(--on-dark);
 			}
 		}
 	}
 }
 
 #app-header {
-	background-color: #222;
+	background-color: var(--seat);
 
 	.app-title {
 		/* font-size: 1.5em; */
@@ -212,7 +214,7 @@ $inline-header-height: 60px;
 		align-items: center;
 		font-size: 16px;
 		font-weight: 500;
-		border-bottom: 1px solid var(--primary-bg);
+		border-bottom: 1px solid var(--line);
 	}
 
 	&.drawer-left {
@@ -224,17 +226,17 @@ $inline-header-height: 60px;
 		}
 
 		.drawer-handle-icon {
-			background: var(--accent);
+			background: var(--on-dark-soft);
 			&:after,
 			&:before {
-				background: var(--accent);
+				background: var(--on-dark-soft);
 			}
 		}
 	}
 
 	&.drawer-open {
 		.drawer-handle {
-			background: #fff;
+			background: var(--surface);
 		}
 
 		.drawer-handle-icon {

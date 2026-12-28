@@ -4,19 +4,18 @@
 	right: 40px;
 
 	.pass-switch {
-		background-color: #fff7e6;
-		box-shadow: inset 0 0 0px 1px #ffd591;
+		background-color: var(--surface);
 
 		.ant-switch-inner {
-			color: #d46b08;
+			color: var(--ink);
 		}
 
 		.ant-switch-handle:before {
-			background-color: var(--secondary);
+			background-color: var(--primary);
 		}
 
 		&.ant-switch-checked .ant-switch-inner {
-			color: #fff7e6;
+			color: var(--on-dark);
 		}
 	}
 }
@@ -29,5 +28,7 @@
 	z-index: 9999;
 	right: -9px;
 	top: -18px;
+	background: var(--surface);
+	color: var(--ink);
 	border-radius: 15px;
 }

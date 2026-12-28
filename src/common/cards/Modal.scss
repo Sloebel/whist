@@ -2,6 +2,13 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+
+  .card-btn,
+  .card-btn[disabled] {
+    background: var(--surface) !important;
+    border-color: var(--surface);
+    color: var(--ink) !important;
+  }
 }
 
 .cards-modal-dialog {
@@ -19,7 +26,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-left: 1px solid #d9d9d9;
   border-radius: 5px;
   height: 50px;
   width: 40px;

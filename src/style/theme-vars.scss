@@ -1,29 +1,32 @@
 :root {
-	/* Primary */
-	--primary: #1a911a;
-	--primary-hover: #1fb31f;
-	--primary-active: #399e36;
-	--primary-bg: #c7d1c5;
-	--primary-focus-ring: rgba(26, 145, 26, 0.2);
+	/* Table and seats */
+	--table: #17594a;
+	--seat: #0b2f28;
+	--on-dark: #fff;
+	--on-dark-soft: #cfe3db;
 
-	/* Accent / bright green (backgrounds, handle icons) */
-	--accent: #34df34;
-	--accent-rgb: 52, 223, 52;
+	/* Menus and score panels */
+	--surface: #fbf8f1;
+	--surface-alt: #f3eee2;
+	--line: #e3ded2;
 
-	/* Dark greens (headings, borders, table headers) */
-	--dark: #0e6b11;
-	--dark-alt: #1a5c1a;
+	/* Text */
+	--ink: #1d2724;
+	--muted: #56625d;
 
-	/* Secondary greens (pads, buttons, icons) */
-	--secondary: #27a727;
-	--success: #389e0d;
-	--success-hover: #52c41a;
-	--success-shadow: rgba(56, 158, 13, 0.35);
+	/* Gold means "act now". Do not use it for anything else. */
+	--action: #f2c14e;
+	--action-hover: #f6d078;
 
-	/* Light mint backgrounds */
-	--bg-light: #e6fae5;
-	--bg-highlight: #e8f5e9;
+	/* Links, selected items and main buttons */
+	--primary: #1f6f5c;
+	--primary-hover: #17594a;
+	--primary-active: #124a3d;
+	--primary-bg: #dcebe4;
+	--primary-focus-ring: rgba(31, 111, 92, 0.2);
 
-	/* Suit color (club green) */
-	--suit-club: #1a7a2e;
+	/* Bid results */
+	--made: #1b6e3c;
+	--made-bg: #e6f1e8;
+	--missed: #b3261e;
 }

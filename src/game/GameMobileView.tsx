@@ -129,7 +129,7 @@ export default class GameMobileView extends Component<GameMobileViewProps> {
 
 		return (
 			<div
-				className={`game-mobile-view ${
+				className={`game-mobile-view view-${currentView} ${
 					gameMode === 'remote' ? 'mode-remote' : ''
 				}`}
 			>
