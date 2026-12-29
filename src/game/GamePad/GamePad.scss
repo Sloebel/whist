@@ -42,7 +42,7 @@
 }
 
 .game-pad-container {
-	/* Row heights. The first set keeps both rows of cards visible on a 375 x 548 screen. */
+	/* Row heights for browsers without container units. They keep both rows of cards visible on a 375 x 548 screen. */
 	--seat-row-height: 74px;
 	--trick-height: 176px;
 	--bid-button-height: 44px;
@@ -58,6 +58,32 @@
 			--seat-row-height: 84px;
 			--trick-height: 236px;
 			--bid-button-height: 54px;
+		}
+	}
+
+	/* Row heights that follow the space the phone really has (100cqh is the height of the slide, see GameTab.scss) */
+	@supports (height: 1cqh) {
+		.game-mobile-view & {
+			/* "Round" line and the space around it */
+			--heading-height: 30px;
+			--seat-row-height: clamp(74px, 11cqh, 96px);
+			--trick-height: clamp(
+				176px,
+				calc(100cqh - var(--heading-height) - 2 * var(--seat-row-height) - var(--below-seats)),
+				var(--trick-max-height)
+			);
+
+			/* Frontal game: no cards, so the numbers go down to the bottom */
+			--below-seats: 8px;
+			--trick-max-height: 560px;
+			--bid-button-height: clamp(48px, 10cqh, 72px);
+		}
+
+		.mode-remote & {
+			/* Room for the hand: part of the second row on a short screen, all of it on a tall one */
+			--below-seats: clamp(134px, calc(50cqh - 110px), 280px);
+			--trick-max-height: 340px;
+			--bid-button-height: clamp(44px, 7.2cqh, 60px);
 		}
 	}
 
@@ -127,8 +153,10 @@
 		}
 	}
 
+	/* Gives way on narrow phones, so the seats stay on one row */
 	.trick-placement {
-		width: 148px;
+		flex: 0 1 148px;
+		min-width: 0;
 	}
 
 	/* The thrown cards are placed around a 188px high area (CARD_MARKER_HEIGHT). Keep it centred on the trick row. */
@@ -138,8 +166,13 @@
 	}
 
 	.thrown-cards-marker + .ant-row {
+		flex-wrap: nowrap;
 		height: var(--trick-height);
 		align-items: center;
+
+		.item {
+			flex-shrink: 0;
+		}
 	}
 
 	&.with-numbers-pad .thrown-cards-marker + .ant-row {
@@ -239,8 +272,8 @@
 		// height: 100%;
 		z-index: 1;
 
-		/* Short screens: keep the thrown cards clear of the names on the seats */
-		@media (max-height: 639px) {
+		/* Small screens: keep the thrown cards clear of the names on the seats */
+		@media (max-height: 639px), (max-width: 374px) {
 			img {
 				transform: scale(0.85);
 			}
