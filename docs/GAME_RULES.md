@@ -77,4 +77,4 @@ The league ends when a player has 100 points or more after a game. The player wi
 1. Games won. Everyone who shares a game's top score wins it.
 2. Total points in all games.
 3. Rounds where they were the highest bidder and made their bid exactly.
-4. The earlier place in the league's list of players.
+4. The player who was picked first when the league was created. This is also the order in the league summary table.
