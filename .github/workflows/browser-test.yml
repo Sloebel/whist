@@ -1,6 +1,6 @@
 name: Browser test
 
-# Plays a whole game on mock data: browser-test/README.md
+# Plays a short game on pull requests, and a full one every night: browser-test/README.md
 # Skip it with [skip-browser-test] in the pull request title. When to do that: CONTRIBUTING.md
 on:
   pull_request:
@@ -20,6 +20,9 @@ on:
       - firebase.mock.json
       - .github/workflows/browser-test.yml
       - '!**/*.md'
+  schedule:
+    - cron: '17 1 * * *'
+  # Started by hand: Actions > Browser test > Run workflow. Plays a full game.
   workflow_dispatch:
 
 permissions:
@@ -52,7 +55,7 @@ jobs:
           java-version: 25
       - run: npm ci
       - run: npm --prefix functions ci
-      - run: npm run test:browser
+      - run: npm run test:browser${{ github.event_name == 'pull_request' && ':short' || '' }}
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
