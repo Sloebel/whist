@@ -1,0 +1,27 @@
+# Security updates only, grouped into one PR for the app and one for the function.
+# A limit of 0 turns off routine version updates. It doesn't affect security updates.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    commit-message:
+      prefix: chore
+    groups:
+      app-security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /functions
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    commit-message:
+      prefix: chore(functions)
+    groups:
+      functions-security:
+        applies-to: security-updates
+        patterns: ["*"]
