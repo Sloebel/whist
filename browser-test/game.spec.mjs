@@ -1,7 +1,5 @@
-// Plays one full online game on mock data, with one browser page per player, and checks everything on the way.
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { openBrowser, sleep } from './browser.mjs';
+// Plays one full online game on mock data, with a separate browser session per player, and checks everything on the way.
+import { expect, test } from '@playwright/test';
 import { SUIT, leaguePoints, plan, rank, roundScore, suit, trickWinner } from './rules.mjs';
 
 const APP = 'http://localhost:3000/whist';
@@ -10,20 +8,19 @@ const PASSWORD = 'whist123';
 const USERS = ['ace', 'bluff', 'clover', 'dealer'];
 const TRUMP_BUTTONS = ['SPADE', 'HART', 'DIAMOND', 'CLUB', 'NT'];
 const SEATS = [0, 1, 2, 3];
-const TIME_LIMIT = 25 * 60 * 1000;
 const STUCK_AFTER = 30 * 1000;
+// Cards in a hand overlap, so only their top left corner can always be clicked.
+const CORNER = { x: 12, y: 20 };
 
 const started = Date.now();
-const problems = [];
 const stats = { rounds: 0, tricks: 0, cards: 0, claims: 0, fell: 0 };
 
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const log = (...parts) => console.log(`[${String(Math.round((Date.now() - started) / 1000)).padStart(4)}s]`, ...parts);
+// Reports a problem and plays on, so that one run shows them all.
 const check = (ok, message) => {
-	if (!ok) {
-		problems.push(message);
-		log('PROBLEM', message);
-	}
-	return ok;
+	if (!ok) log('PROBLEM', message);
+	expect.soft(!!ok, message).toBe(true);
 };
 const isNumber = value => typeof value === 'number';
 const sum = values => values.reduce((a, b) => a + b, 0);
@@ -43,19 +40,68 @@ async function readUntil(path, test, what, ms = 8000) {
 	throw new Error(`timed out waiting for ${what}`);
 }
 
-const button = (selector, text) => `__test.byText('${selector}', '${text}')`;
+const byText = (page, selector, text) =>
+	page
+		.locator(selector)
+		.filter({ hasText: new RegExp(`^\\s*${text}\\s*$`), visible: true })
+		.first();
+const cardsOf = page => page.locator('.cards-container .play-card');
+const cardOf = (page, name) => cardsOf(page).filter({ has: page.locator(`img[src*="/${name}."]`) });
+const readHand = page =>
+	cardsOf(page).evaluateAll(cards =>
+		cards.map(card => ({
+			card: (card.querySelector('img').src.match(/(\d+-[CDHS])\./) || [])[1],
+			disabled: card.classList.contains('disabled')
+		}))
+	);
+
+// Runs inside every page, and records if each thrown card moved.
+function recordThrownCards() {
+	window.__moves = [];
+
+	new MutationObserver(changes => {
+		for (const node of changes.flatMap(change => [...change.addedNodes])) {
+			const card = node.classList?.contains('thrown-card') ? node : node.querySelector?.('.thrown-card');
+			if (!card || card.__seen) continue;
+
+			card.__seen = true;
+			const start = card.getBoundingClientRect();
+			setTimeout(() => {
+				if (!card.isConnected) return;
+				const end = card.getBoundingClientRect();
+				window.__moves.push(Math.round(start.left) !== Math.round(end.left) || Math.round(start.top) !== Math.round(end.top));
+			}, 1200);
+		}
+	}).observe(document, { childList: true, subtree: true });
+}
+
+async function openPage(browser, seen) {
+	const context = await browser.newContext();
+	await context.addInitScript(recordThrownCards);
+	const page = await context.newPage();
+
+	page.on('request', request => /^http/.test(request.url()) && seen.hosts.add(new URL(request.url()).hostname));
+	page.on('websocket', socket => seen.hosts.add(new URL(socket.url()).hostname));
+	page.on('pageerror', error => seen.crashes.add(error.message));
+	page.on('console', message => {
+		if (/permission.denied|unspecified index|already exists/i.test(message.text())) seen.refused.add(message.text().slice(0, 200));
+	});
+
+	return page;
+}
 
 async function signIn(page, user) {
-	await page.goto(`${APP}/login`);
-	await page.type('input[placeholder=email]', `${user}@whist.test`);
-	await page.type('input[placeholder=password]', PASSWORD);
-	await page.click(`document.querySelector('button[type=submit]')`, 'the log in button');
-	await page.until(button('button', 'Resume League'), 'the main menu', 60000);
-	check(await page.read(`document.querySelector('.data-mode-badge')?.textContent === 'Mock data'`), `${page.name}: not on mock data`);
+	const menu = byText(page, 'button', 'Resume League');
 
-	await page.read('location.reload()').catch(() => undefined);
-	await sleep(500);
-	await page.until(button('button', 'Resume League'), 'the main menu after a reload', 30000);
+	await page.goto(`${APP}/login`);
+	await page.getByPlaceholder('email').fill(`${user}@whist.test`);
+	await page.getByPlaceholder('password').fill(PASSWORD);
+	await page.locator('button[type=submit]').click();
+	await expect(menu).toBeVisible({ timeout: 60000 });
+	await expect(page.locator('.data-mode-badge')).toHaveText('Mock data');
+
+	await page.reload();
+	await expect(menu, 'still signed in after a reload').toBeVisible({ timeout: 30000 });
 }
 
 async function startGame(pages) {
@@ -63,28 +109,28 @@ async function startGame(pages) {
 	const before = Object.keys(await read('leagueGames/_1'));
 	const invitation = `Ace from Ready to play invites you to join game ${before.length + 1}`;
 
-	await host.click(button('button', 'Resume League'), 'Resume League');
-	await host.click(button('a', 'Ready to play'), 'the league');
-	await host.click(`document.querySelector('.drawer-handle')`, 'the league menu');
-	await host.until(button('.league-menu li', `Game ${before.length}`), 'the existing games');
-	await sleep(500);
-	await host.click(button('.league-menu li.ant-menu-item', 'New Game'), 'New Game');
-	await host.click(button('.ant-modal button', 'OnLine'), 'OnLine');
+	await byText(host, 'button', 'Resume League').click();
+	await byText(host, 'a', 'Ready to play').click();
+	await host.locator('.drawer-handle').click();
+	await expect(byText(host, '.league-menu li', `Game ${before.length}`)).toBeVisible();
+	await byText(host, '.league-menu li.ant-menu-item', 'New Game').click();
+	// The app opens this dialog twice, one on top of the other. A player can only click the top one.
+	await host.locator('.ant-modal button', { hasText: 'OnLine' }).last().click();
 
 	for (const guest of guests) {
-		await guest.until(button('.ant-modal-body', invitation), 'the invitation');
-		await guest.click(button('.ant-modal button', 'Join'), 'Join');
+		await expect(byText(guest, '.ant-modal-body', invitation)).toBeVisible();
+		await byText(guest, '.ant-modal button', 'Join').click();
 	}
 
 	const games = await readUntil('leagueGames/_1', value => Object.keys(value).length > before.length, 'the new game');
 	const key = Object.keys(games).find(name => !before.includes(name));
-	await Promise.all(pages.map(page => page.until('__test.hand().length === 13', '13 cards', 20000)));
-	await Promise.all(pages.map(page => page.click(`document.querySelector('.toggle-view-btn')`, 'the table button')));
+	await Promise.all(pages.map(page => expect(cardsOf(page)).toHaveCount(13, { timeout: 20000 })));
+	await Promise.all(pages.map(page => page.locator('.toggle-view-btn').click()));
 
 	return { key, players: games[key].playersOrder };
 }
 
-async function play(pages, results) {
+async function play(pages, testInfo) {
 	const { key, players } = await startGame(pages);
 	const names = players.map(player => player.nickname);
 	const pageOf = uid => pages[USERS.indexOf(uid.replace('mock-', ''))];
@@ -96,11 +142,13 @@ async function play(pages, results) {
 	const tried = { outOfTurn: false, wrongSuit: 0, picture: false };
 	log(`game started, seats: ${names.join(', ')}`);
 
+	const attachPicture = async (page, name) =>
+		testInfo.attach(name, { body: await page.screenshot({ type: 'jpeg', quality: 70 }), contentType: 'image/jpeg' });
 	const roundPath = number => `games/${key}/rounds/${number - 1}`;
 
 	async function checkDeal(number) {
-		await Promise.all(pages.map(page => page.until('__test.hand().length === 13', `the cards of round ${number}`)));
-		const hands = await Promise.all(seats.map(page => page.read('__test.hand().map(({ card }) => card)')));
+		await Promise.all(pages.map(page => expect(cardsOf(page)).toHaveCount(13)));
+		const hands = await Promise.all(seats.map(async page => (await readHand(page)).map(({ card }) => card)));
 		const saved = await read(`cardsByGame/${key}/round${number}/cardsState`);
 
 		check(new Set(hands.flat()).size === 52, `round ${number}: not 52 different cards`);
@@ -121,11 +169,12 @@ async function play(pages, results) {
 		const saved = (seat, test) =>
 			readUntil(`${roundPath(number)}/trumpBidding`, value => value?.[seat] && test(value[seat]), `${names[seat]}'s trump bid`);
 		const offer = async (seat, tricks, suitName) => {
-			await seats[seat].click(button('.dial-pad button', tricks), `bid ${tricks}`);
-			await seats[seat].click(
-				`[...document.querySelectorAll('.cards-modal-dialog .card-btn')].filter(__test.visible)[${TRUMP_BUTTONS.indexOf(suitName)}]`,
-				`trump ${suitName}`
-			);
+			await byText(seats[seat], '.dial-pad button', tricks).click();
+			await seats[seat]
+				.locator('.cards-modal-dialog .card-btn')
+				.filter({ visible: true })
+				.nth(TRUMP_BUTTONS.indexOf(suitName))
+				.click();
 			await saved(seat, entry => entry.number === tricks && entry.trump === suitName);
 			await sleep(120);
 		};
@@ -133,11 +182,11 @@ async function play(pages, results) {
 		if (outbids) await offer(second, 5, plans[number][second].trump);
 		await offer(first, bid, trump);
 		for (const seat of SEATS.filter(other => other !== first)) {
-			await seats[seat].click(`document.querySelector('.pass-switch, button.pass-btn')`, 'Pass');
+			await seats[seat].locator('.pass-switch, button.pass-btn').click();
 			await saved(seat, entry => entry.passed);
 			await sleep(120);
 		}
-		await seats[first].click(button('.confirm-trump-bid button', 'Confirm Bid'), 'Confirm Bid');
+		await byText(seats[first], '.confirm-trump-bid button', 'Confirm Bid').click();
 
 		const round = await readUntil(roundPath(number), value => isNumber(value.highestBidder), 'the confirmed bid');
 		check(
@@ -152,11 +201,11 @@ async function play(pages, results) {
 		let bid = Math.min(4, plans[number][seat].tricks(round.trump));
 
 		if ((seat + 1) % 4 === round.highestBidder && others + bid === 13) {
-			const blocked = seats[seat].until(`${button('.dial-pad button', bid)}?.disabled`, 'the last bid', 5000);
-			check(await blocked.catch(() => false), `round ${number}: the last player can make the bids add up to 13`);
+			const blocked = expect(byText(seats[seat], '.dial-pad button', bid)).toBeDisabled({ timeout: 5000 });
+			check(await blocked.then(() => true, () => false), `round ${number}: the last player can make the bids add up to 13`);
 			bid += bid > 0 ? -1 : 1;
 		}
-		await seats[seat].click(button('.dial-pad button', bid), `${names[seat]}'s bid of ${bid}`);
+		await byText(seats[seat], '.dial-pad button', bid).click();
 		await readUntil(`${roundPath(number)}/bid${seat}`, isNumber, `${names[seat]}'s bid`);
 	}
 
@@ -164,12 +213,12 @@ async function play(pages, results) {
 		const { player } = round.claimApproved;
 
 		if (!round.claimActivated) {
-			await seats[player].click(`document.querySelector('.claim-btn')`, 'Claim Cards');
+			await seats[player].locator('.claim-btn').click();
 			stats.claims++;
 		} else {
 			for (const seat of SEATS) {
 				if (seat === player || round.revealedCards?.[seat]) continue;
-				await seats[seat].click(`document.querySelector('.drop-cards-btn')`, 'Drop Cards');
+				await seats[seat].locator('.drop-cards-btn').click();
 			}
 		}
 		await sleep(300);
@@ -186,28 +235,29 @@ async function play(pages, results) {
 			if (approved) return;
 		}
 
-		await page.until(`!document.querySelector('.cards-container .play-card.thrown')`, 'the last card to leave the hand');
-		const hand = await page.read('__test.hand()');
+		await expect(page.locator('.cards-container .play-card.thrown')).toHaveCount(0);
+		const hand = await readHand(page);
 		check(hand.length === 14 - trick, `${where}: ${names[seat]} holds ${hand.length} cards`);
 
 		const lead = thrown[0] && suit(thrown[0].card);
 		const sameSuit = hand.filter(({ card }) => suit(card) === lead);
 		const allowed = sameSuit.length ? sameSuit : hand;
-		const isPicked = `!!document.querySelector('.play-card.pre-selected')`;
+		const picked = each => each.locator('.play-card.pre-selected').count();
 
 		if (!tried.outOfTurn && !thrown.length) {
 			tried.outOfTurn = true;
 			const other = seats[(seat + 1) % 4];
-			await other.read(`document.querySelector('.cards-container .play-card').click()`);
+			await cardsOf(other).first().click({ position: CORNER, force: true });
 			await sleep(200);
-			check(!(await other.read(isPicked)), 'a player can pick a card out of turn');
+			check(!(await picked(other)), 'a player can pick a card out of turn');
 		}
 		if (tried.wrongSuit < 3 && sameSuit.length && sameSuit.length < hand.length) {
 			tried.wrongSuit++;
-			await page.until('__test.hand().some(({ disabled }) => disabled)', 'the wrong suits to be blocked', 5000).catch(() => false);
-			await page.read(`__test.card('${hand.find(({ card }) => suit(card) !== lead).card}').click()`);
+			const wrong = cardOf(page, hand.find(({ card }) => suit(card) !== lead).card);
+			await expect(wrong).toHaveClass(/disabled/, { timeout: 5000 }).catch(() => false);
+			await wrong.click({ position: CORNER, force: true });
 			await sleep(150);
-			check(!(await page.read(isPicked)), 'a player can pick a card without following suit');
+			check(!(await picked(page)), 'a player can pick a card without following suit');
 		}
 
 		const isTrump = card => suit(card) === SUIT[round.trump];
@@ -215,11 +265,12 @@ async function play(pages, results) {
 		const card = round[`won${seat}`] < round[`bid${seat}`] ? byStrength.at(-1) : byStrength[0];
 
 		// The first tap picks the card and the second one throws it.
-		await page.until(
-			`(e => e && (e.classList.contains('pre-selected') || (e.click(), false)))(__test.card('${card}'))`,
-			`${card} to be picked`
-		);
-		await page.click(`__test.card('${card}')`, `throwing ${card}`);
+		const chosen = cardOf(page, card);
+		await expect(async () => {
+			if (!(await picked(page))) await chosen.click({ position: CORNER, timeout: 3000 });
+			await expect(chosen).toHaveClass(/pre-selected/, { timeout: 1000 });
+		}).toPass({ timeout: 15000 });
+		await chosen.click({ position: CORNER });
 		await readUntil(
 			`${roundPath(number)}/handsState/${trick}/thrownCards`,
 			cards => (cards || []).some(item => item.player === seat && item.card === card),
@@ -230,7 +281,7 @@ async function play(pages, results) {
 		if (!tried.picture && thrown.length === 2) {
 			tried.picture = true;
 			await sleep(600);
-			await Promise.all(pages.map(each => each.screenshot(join(results, `table-${each.name}.jpg`))));
+			await Promise.all(pages.map(each => attachPicture(each, `table of ${USERS[pages.indexOf(each)]}`)));
 		}
 	}
 
@@ -267,13 +318,13 @@ async function play(pages, results) {
 
 	async function takeBreak() {
 		await Promise.all(
-			pages.map(page => page.until(`[...document.querySelectorAll('.mid-game-break-content')].some(__test.visible)`, 'the break'))
+			pages.map(page => expect(page.locator('.mid-game-break-content').filter({ visible: true })).not.toHaveCount(0))
 		);
 		for (const page of pages.filter(other => other !== dealer)) {
-			check(!(await page.read(`!!${button('.ant-modal button', 'Continue')}`)), `${page.name} can end the break without being the dealer`);
-			await page.click(button('.ant-modal button', 'Close'), 'Close');
+			check(!(await byText(page, '.ant-modal button', 'Continue').count()), `${USERS[pages.indexOf(page)]} can end the break without being the dealer`);
+			await byText(page, '.ant-modal button', 'Close').click();
 		}
-		await dealer.click(button('.ant-modal button', 'Continue'), 'Continue');
+		await byText(dealer, '.ant-modal button', 'Continue').click();
 	}
 
 	async function checkEnd() {
@@ -290,23 +341,25 @@ async function play(pages, results) {
 		check(points.join() === leaguePoints(totals).join(), `the league points are ${points}, expected ${leaguePoints(totals)}`);
 
 		for (const page of pages) {
-			const moves = await page.read('__test.moves');
-			check(moves.length > 20 && moves.every(Boolean), `${page.name}: a thrown card did not move`);
-			await page.click(`document.querySelector('.my-carousel-slides-container.panel') && document.querySelector('.toggle-view-btn')`, 'the score table');
+			const moves = await page.evaluate(() => window.__moves);
+			check(moves.length > 20 && moves.every(Boolean), `${USERS[pages.indexOf(page)]}: a thrown card did not move`);
+			await expect(page.locator('.my-carousel-slides-container.panel')).toBeAttached();
+			await page.locator('.toggle-view-btn').click();
 		}
 		await sleep(800);
 		const tables = await Promise.all(
 			pages.map(page =>
-				page.read(
-					`[...document.querySelectorAll('.game-table .table-row')].map(row => [...row.querySelectorAll('.table-cell')].map(cell => cell.textContent.trim()))`
-				)
+				page
+					.locator('.game-table .table-row')
+					.evaluateAll(rows => rows.map(row => [...row.querySelectorAll('.table-cell')].map(cell => cell.textContent.trim())))
 			)
 		);
 		check(new Set(tables.map(table => JSON.stringify(table))).size === 1, 'the four players see different score tables');
 		// The last two rows are the final totals and the league points.
-		const shown = tables[0].at(-2).slice(1).map(Number);
+		// A cell can also show the trump, such as "-53NT".
+		const shown = tables[0].at(-2).slice(1).map(text => parseInt(text, 10));
 		check(shown.join() === totals.join(), `the score table shows ${shown}, expected ${totals}`);
-		await pages[0].screenshot(join(results, 'final-table.jpg'));
+		await attachPicture(pages[0], 'final table');
 		log('final:', SEATS.map(seat => `${names[seat]} ${totals[seat]} (${points[seat]} league points)`).join(', '));
 	}
 
@@ -321,7 +374,6 @@ async function play(pages, results) {
 
 			if (JSON.stringify(game) !== last.game) last = { game: JSON.stringify(game), time: Date.now() };
 			if (Date.now() - last.time > STUCK_AFTER) throw new Error('the game is stuck');
-			if (Date.now() - started > TIME_LIMIT) throw new Error('the game took too long');
 
 			if (round.check) {
 				if (!done.has(number)) checkRound(number, round);
@@ -329,7 +381,7 @@ async function play(pages, results) {
 				if (number >= 13 && !round.fell) return await checkEnd();
 
 				if (number === 7) await takeBreak();
-				else await dealer.click(button('.round-navigation button', `Round ${number + 1}`), `Round ${number + 1}`);
+				else await byText(dealer, '.round-navigation button', `Round ${number + 1}`).click();
 				await readUntil(`games/${key}/currentRound`, value => value !== number, `round ${number + 1}`);
 			} else if (!plans[number]) {
 				await checkDeal(number);
@@ -359,33 +411,25 @@ async function play(pages, results) {
 		}
 	} catch (error) {
 		const number = game?.currentRound;
-		writeFileSync(join(results, 'stuck-game.json'), JSON.stringify({ number, round: game?.rounds[number - 1] }, null, 2));
+		const body = JSON.stringify({ number, round: game?.rounds[number - 1] }, null, 2);
+		await testInfo.attach('saved round', { body, contentType: 'application/json' });
 		throw error;
 	}
 }
 
-export async function playGame(results) {
-	mkdirSync(results, { recursive: true });
-	const browser = await openBrowser();
-	const pages = [];
+test('four players play a full online game', async ({ browser }, testInfo) => {
+	const seen = { hosts: new Set(), crashes: new Set(), refused: new Set() };
+	const pages = await Promise.all(USERS.map(() => openPage(browser, seen)));
 
 	try {
-		for (const user of USERS) pages.push(await browser.openPage(user));
 		await Promise.all(pages.map((page, i) => signIn(page, USERS[i])));
 		log('four players signed in');
-		await play(pages, results);
-	} catch (error) {
-		check(false, error.message);
-		for (const page of pages) await page.screenshot(join(results, `stuck-${page.name}.jpg`)).catch(() => undefined);
+		await play(pages, testInfo);
+	} finally {
+		const outside = [...seen.hosts].filter(host => !['localhost', '127.0.0.1'].includes(host));
+		check(!outside.length, `the pages contacted ${outside.join(', ')}`);
+		check(!seen.crashes.size, `page errors: ${[...seen.crashes].slice(0, 5).join(' | ')}`);
+		check(!seen.refused.size, `the database refused: ${[...seen.refused].slice(0, 5).join(' | ')}`);
+		log(`${stats.rounds} rounds, ${stats.tricks} tricks, ${stats.cards} cards, ${stats.claims} claims, ${stats.fell} fallen rounds`);
 	}
-
-	const { hosts, crashes, refused } = browser.seen;
-	const outside = [...hosts].filter(host => !['localhost', '127.0.0.1'].includes(host));
-	check(!outside.length, `the pages contacted ${outside.join(', ')}`);
-	check(!crashes.length, `page errors: ${[...new Set(crashes)].slice(0, 5).join(' | ')}`);
-	check(!refused.length, `the database refused: ${[...new Set(refused)].slice(0, 5).join(' | ')}`);
-	await browser.close();
-
-	log(`${stats.rounds} rounds, ${stats.tricks} tricks, ${stats.cards} cards, ${stats.claims} claims, ${stats.fell} fallen rounds`);
-	return problems;
-}
+});
