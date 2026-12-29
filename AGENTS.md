@@ -10,6 +10,12 @@ Israeli-style whist for four players. React app on GitHub Pages, with Firebase f
 - `npm run test:browser`: plays a whole online game in Chrome, in 15 to 25 minutes. Stop the app first. GitHub runs it on PRs that change the app. To skip it there, put `[skip-browser-test]` in the PR title, but only when `CONTRIBUTING.md` allows it.
 - First time, or after a package update: `npm ci` and `npm --prefix functions ci`.
 
+## Testing a change
+
+- Add unit tests for new logic, including the odd cases.
+- If players can see the change, try it in a browser on mock data, and put before and after pictures in the PR.
+- If it changes how a game is played or scored, run `npm run test:browser` before opening the PR, and update `browser-test/` in the same PR if the rules changed.
+
 ## Never
 
 - Never read from or write to the live Firebase project (`whist-d4d9b`). `npm run start:real` uses it, so only the owner runs that.
