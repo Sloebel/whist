@@ -18,6 +18,7 @@
     "recharts": "^2.12.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/jest": "^29.5.0",
     "@types/node": "^22.0.0",
     "@types/react": "^18.2.0",
@@ -35,6 +36,7 @@
     "start:real": "node scripts/start.js real",
     "build": "react-app-rewired build",
     "test": "react-app-rewired test",
+    "test:browser": "playwright test --config browser-test/playwright.config.mjs",
     "lint": "eslint src --ext .ts,.tsx --max-warnings 0",
     "typecheck": "tsc --noEmit && npm --prefix functions run build",
     "check": "npm run lint && npm run typecheck && npm test -- --watchAll=false && npm run build",
