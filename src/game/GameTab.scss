@@ -418,6 +418,10 @@
 			}
 		}
 
+		.my-carousel-slide:first-child {
+			background: var(--surface);
+		}
+
 		.my-carousel-slide {
 			min-width: 50%;
 			width: 50%;
