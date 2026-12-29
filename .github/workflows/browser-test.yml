@@ -1,7 +1,7 @@
 name: Browser test
 
 # Plays a whole game on mock data: browser-test/README.md
-# Skip it with [skip-full-check] in the pull request title. When to do that: CONTRIBUTING.md
+# Skip it with [skip-browser-test] in the pull request title. When to do that: CONTRIBUTING.md
 on:
   pull_request:
     paths:
@@ -31,7 +31,7 @@ concurrency:
 
 jobs:
   browser-test:
-    if: ${{ !contains(github.event.pull_request.title, '[skip-full-check]') }}
+    if: ${{ !contains(github.event.pull_request.title, '[skip-browser-test]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
