@@ -1,5 +1,5 @@
 // Plays online games on mock data, with a separate browser session per player, and checks everything on the way.
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { chooseCard, leaguePoints, nextBid, openingBid, plan, roundScore, suit, trickWinner } from './rules.mjs';
 
@@ -477,7 +477,9 @@ async function play(pages, testInfo, fixed = {}) {
 		throw error;
 	} finally {
 		// To play the same cards again: browser-test/README.md
-		await testInfo.attach('cards.json', { body: JSON.stringify({ cards }), contentType: 'application/json' });
+		const file = testInfo.outputPath('cards.json');
+		writeFileSync(file, JSON.stringify({ cards }));
+		await testInfo.attach('cards.json', { path: file, contentType: 'application/json' });
 	}
 }
 
