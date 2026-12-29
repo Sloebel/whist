@@ -7,6 +7,7 @@ Israeli-style whist for four players. React app on GitHub Pages, with Firebase f
 - `npm start`: the app on mock data, at http://localhost:3000/whist. Needs Java 25. Sign-ins are printed at the start.
 - `npm run check`: lint, types, tests and build. Run it before you finish.
 - `npm test -- --watchAll=false <file>`: one test file.
+- `npm run test:browser`: plays a whole online game in Chrome, in 15 to 25 minutes. Stop the app first. GitHub runs it on PRs that change the app. To skip it there, put `[skip-full-check]` in the PR title, but only when `CONTRIBUTING.md` allows it.
 - First time, or after a package update: `npm ci` and `npm --prefix functions ci`.
 
 ## Never

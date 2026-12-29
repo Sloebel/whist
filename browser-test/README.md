@@ -18,6 +18,8 @@ The expected results come from `rules.mjs`, which is written separately from the
 
 **See what happened:** `npx playwright show-report browser-test/report` opens the report, with pictures of the table. If the test failed, it also has every player's screen and a recording of each step.
 
+**On GitHub:** the "Browser test" workflow runs it on pull requests that change the app, the function, the mock data or the packages. After it is on `master`, it can also be started from Actions > Browser test > Run workflow. To see the report, open the run, download `browser-test-report` under **Artifacts**, unzip it and open `index.html`. It is kept for 14 days. To skip the test, see [CONTRIBUTING.md](../CONTRIBUTING.md#the-browser-test).
+
 **Not covered:** Reset Bids, a player disconnecting, and phone-sized screens. Cards are random, so a round 13 that falls is played only when it happens.
 
 | File | What it does |
