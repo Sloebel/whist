@@ -62,6 +62,20 @@ Commits inside a branch can be informal, since the squash replaces them.
 
    `-D` is needed because git can't tell that a squashed branch was merged. Check that the PR is merged first.
 
+### The browser test
+
+If a pull request changes the app, the function, the mock data or the packages, GitHub also plays a whole game in Chrome. This takes 15 to 25 minutes or more, and isn't required for merging. The run's page has the report, with pictures, under **Artifacts**. See [browser-test/README.md](browser-test/README.md).
+
+**To skip it,** put `[skip-browser-test]` at the end of the PR title:
+
+    test(stats): cover an empty league [skip-browser-test]
+
+- Skip it only when the change can't affect how a game is played or shown, such as code comments, unit tests or the statistics page. Say why in the description.
+- Don't skip it for package updates, or because it fails.
+- The title is read when the PR is opened and at each push. After changing the title, push again for it to count.
+- `npm run check` still runs.
+- Remove `[skip-browser-test]` from the commit title when you squash and merge.
+
 ## Releases
 
 See [docs/DEPLOY.md](docs/DEPLOY.md).
