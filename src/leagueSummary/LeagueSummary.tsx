@@ -1,4 +1,5 @@
 import React, { Component } from 'react';
+import type firebase from 'firebase/compat/app';
 import { fire } from '../firebase';
 import { Row, Col, Tooltip as AntTooltip, Spin } from 'antd';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';

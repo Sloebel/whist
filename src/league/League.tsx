@@ -1,4 +1,5 @@
 import React from 'react';
+import type firebase from 'firebase/compat/app';
 import { fire } from '../firebase';
 import { Route, Link, RouteComponentProps } from 'react-router-dom';
 import withAuthorization from '../authentication/withAuthorization';
