@@ -6,9 +6,15 @@
 	}
 
 	.pad-bid-won {
+		max-width: 4em;
+		height: calc(2em + 12px);
+		word-break: break-word;
+	}
+
+	.trump-bid-info,
+	.trump-bid-pass {
 		max-width: 55px;
 		height: 40px;
-		word-break: break-word;
 	}
 
 	.trump-bid-info {

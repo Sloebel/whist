@@ -66,23 +66,27 @@
 		.game-mobile-view & {
 			/* "Round" line and the space around it */
 			--heading-height: 30px;
-			--seat-row-height: clamp(74px, 11cqh, 96px);
 			--trick-height: clamp(
 				176px,
 				calc(100cqh - var(--heading-height) - 2 * var(--seat-row-height) - var(--below-seats)),
 				var(--trick-max-height)
 			);
 
-			/* Frontal game: no cards, so the numbers go down to the bottom */
+			/* Frontal game: no cards, so everything can grow. The gap between the seats has a limit, */
+			/* so on a tall phone the rest of the space stays empty at the bottom. */
 			--below-seats: 8px;
-			--trick-max-height: 560px;
+			--trick-max-height: calc(var(--numbers-pad-height) + clamp(190px, 30cqh, 250px));
 			--bid-button-height: clamp(48px, 10cqh, 72px);
+			--seat-row-height: clamp(74px, 13cqh, 108px);
+			--seat-font-size: clamp(14px, 2.2cqh, 18px);
 		}
 
 		.mode-remote & {
 			/* Room for the hand: part of the second row on a short screen, all of it on a tall one */
 			--below-seats: clamp(134px, calc(50cqh - 110px), 280px);
 			--trick-max-height: 340px;
+			--seat-row-height: clamp(74px, 11cqh, 96px);
+			--seat-font-size: 14px;
 			--bid-button-height: clamp(44px, 7.2cqh, 60px);
 		}
 	}
@@ -213,7 +217,8 @@
 		border-left-width: 1px;
 		border-radius: 10px !important;
 		padding: 4px 12px;
-		line-height: 20px;
+		font-size: var(--seat-font-size, 14px);
+		line-height: calc(var(--seat-font-size, 14px) + 6px);
 		color: var(--on-dark);
 
 		&::before {
