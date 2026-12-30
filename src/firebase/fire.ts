@@ -1,7 +1,8 @@
-import firebase from 'firebase/app';
-import 'firebase/database';
-import 'firebase/auth';
-import 'firebase/functions';
+// The compat imports keep the older firebase.auth() style that the app is written in.
+import firebase from 'firebase/compat/app';
+import 'firebase/compat/database';
+import 'firebase/compat/auth';
+import 'firebase/compat/functions';
 
 // Production builds always use the live project. Everywhere else mock data is the default,
 // and the live project has to be asked for: npm run start:real
@@ -29,7 +30,7 @@ const db = firebase.database();
 
 if (isMockData) {
 	auth.useEmulator('http://127.0.0.1:9099');
-	fire.functions().useFunctionsEmulator('http://127.0.0.1:5001');
+	fire.functions().useEmulator('127.0.0.1', 5001);
 
 	if (process.env.NODE_ENV === 'development') {
 		// one player per tab, so a full game can be played in one browser

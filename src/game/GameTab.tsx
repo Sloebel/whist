@@ -1,5 +1,6 @@
 import React, { Component } from 'react';
 import { createPortal } from 'react-dom';
+import type firebase from 'firebase/compat/app';
 import { fire } from '../firebase';
 import { Button, message } from 'antd';
 import { TableOutlined, BorderOuterOutlined } from '@ant-design/icons';

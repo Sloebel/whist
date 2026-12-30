@@ -173,7 +173,8 @@ function createSeedData() {
 	};
 	const totals = four.map(() => 0);
 	const addGame = (leagueID, gameID, finished) => {
-		const key = `mock-${leagueID}-${String(gameID).padStart(2, '0')}`;
+		// Sorts before the keys of new games, like in the live data, where keys are in the order the games were added.
+		const key = `-Lmock-${leagueID}-${String(gameID).padStart(2, '0')}`;
 		const { game, listing, summary } = createGame(gameID, four, finished);
 
 		data.games[key] = game;
