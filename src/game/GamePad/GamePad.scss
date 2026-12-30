@@ -166,6 +166,44 @@
 		min-width: 0;
 	}
 
+	/* Frontal game: the seats sit around a table, with the trump and the bids in the middle */
+	&.round-table {
+		isolation: isolate;
+
+		&::before {
+			content: '';
+			position: absolute;
+			z-index: -1;
+			/* from the middle of the top seat to the middle of the bottom one */
+			top: calc(30px + var(--seat-row-height) / 2);
+			left: 14%;
+			right: 14%;
+			height: calc(var(--trick-height) - var(--numbers-pad-height) + var(--seat-row-height));
+			border: 3px solid rgba(255, 255, 255, 0.16);
+			border-radius: 50%;
+			background: rgba(0, 0, 0, 0.13);
+		}
+
+		/* As wide as the online trump button, so the top seat stays in the middle */
+		.trump-corner {
+			width: 48px;
+		}
+
+		.trick-placement {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: 8px;
+		}
+
+		.table-bids {
+			font-size: 20px;
+			font-weight: 700;
+			line-height: 24px;
+			white-space: nowrap;
+		}
+	}
+
 	/* The thrown cards are placed around a 188px high area (CARD_MARKER_HEIGHT). Keep it centred on the trick row. */
 	.thrown-cards-marker {
 		position: relative;

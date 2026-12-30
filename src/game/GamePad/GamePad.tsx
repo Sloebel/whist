@@ -511,12 +511,23 @@ class GamePad extends Component<GamePadProps, GamePadState> {
 				? fluidPassEntry != null && 'passed' in fluidPassEntry
 				: (currentRoundData.passedPlayers || []).includes(devicePlayerIndex!));
 
+		const trumpButton = (
+			<CardsModal
+				trump={this.getTrumpForModal()}
+				onChange={this.handleCardsPadChange}
+				disabled={inputMode === INPUT_MODE.WON}
+				visible={trumpModalVisible}
+				labelled={!isRemote}
+				needed={typeof currentRoundData.highestBidder === 'number'}
+			/>
+		);
+
 		return (
 			<Radio.Group
 				buttonStyle="solid"
 				className={`game-pad-container ${fell ? 'round-fell' : ''} ${devicePlayerPassed ? 'own-passed' : ''} ${
 					showNumbersPad ? 'with-numbers-pad' : ''
-				}`}
+				} ${isRemote ? '' : 'round-table'}`}
 				onChange={this.setSelectedPlayer}
 				value={selectedPlayer}
 			>
@@ -529,18 +540,20 @@ class GamePad extends Component<GamePadProps, GamePadState> {
 							unCheckedChildren=" Bid "
 							checked={inputMode === INPUT_MODE.WON}
 						/>
-						<div className="segment">
-							Bids:{' '}
-							<Css type={CSS_TRANSITIONS.FADE_IN}>
-								{!isAllBids ? `${segment && 13 + (segment as number)}` : segment}
-							</Css>
-							<TwoWayArrow
-								direction={
-									isAllBids &&
-									(Number(segment) > 0 ? TWO_WAY_ARROW_DIRECTION.TOP : TWO_WAY_ARROW_DIRECTION.BOTTOM)
-								}
-							/>
-						</div>
+						{isRemote && (
+							<div className="segment">
+								Bids:{' '}
+								<Css type={CSS_TRANSITIONS.FADE_IN}>
+									{!isAllBids ? `${segment && 13 + (segment as number)}` : segment}
+								</Css>
+								<TwoWayArrow
+									direction={
+										isAllBids &&
+										(Number(segment) > 0 ? TWO_WAY_ARROW_DIRECTION.TOP : TWO_WAY_ARROW_DIRECTION.BOTTOM)
+									}
+								/>
+							</div>
+						)}
 						<div>Check: {check ? 'yes' : 'no'}</div>
 						<Css type={CSS_TRANSITIONS.FADE_IN}>
 							{fell ? <div className="fell-indicator">round fell</div> : ''}
@@ -556,21 +569,21 @@ class GamePad extends Component<GamePadProps, GamePadState> {
 						)}
 					</Col>
 					<Col className="item item2">{playersButtons[nextPlayerIndex(devicePlayerIndex! + 1)]}</Col>
-					<Col>
-						<CardsModal
-							trump={this.getTrumpForModal()}
-							onChange={this.handleCardsPadChange}
-							disabled={inputMode === INPUT_MODE.WON}
-							visible={trumpModalVisible}
-						/>
-					</Col>
+					<Col className="trump-corner">{isRemote && trumpButton}</Col>
 				</Row>
 
 				<div className="thrown-cards-marker" ref={el => (this.cardsMarkerRef = el)}></div>
 
 				<Row justify="space-around">
 					<Col className="item item4">{playersButtons[nextPlayerIndex(devicePlayerIndex!)]}</Col>
-					<Col className="trick-placement"></Col>
+					<Col className="trick-placement">
+						{!isRemote && (
+							<>
+								{trumpButton}
+								<div className="table-bids">{this.getBidsText(currentRoundData)}</div>
+							</>
+						)}
+					</Col>
 					<Col className="item item6">{playersButtons[nextPlayerIndex(devicePlayerIndex! + 2)]}</Col>
 				</Row>
 				<Row justify="center" className="own-seat-row">
@@ -1107,6 +1120,16 @@ class GamePad extends Component<GamePadProps, GamePadState> {
 		Array(4)
 			.fill(1)
 			.every((_, i) => typeof roundData[`bid${i}`] === 'number');
+
+	getBidsText(roundData: IRoundData): string {
+		const segment = Number(roundData.segment);
+
+		if (this.isAllBids(roundData)) {
+			return `${Math.abs(segment)} ${segment > 0 ? 'over' : 'under'}`;
+		}
+
+		return `Bids: ${typeof roundData.segment === 'number' ? 13 + segment : 0}`;
+	}
 
 	getTrumpForModal(): string {
 		const roundData = this.getRoundData();

@@ -4,6 +4,7 @@ import { message } from 'antd';
 import GamePad from './GamePad';
 import { createEmptyRound } from '../../dataTemplates/gameTpl';
 import { GameMode, IRoundData } from '../../models/IGameModel';
+import { INPUT_MODE } from '../../constants/states';
 
 // Describes how bidding works today.
 
@@ -153,6 +154,42 @@ describe('bidding in a local game', () => {
 		expect(bids()).toEqual([5, 5, 2, 6]);
 		expect(saved.highestBidder).toBe(3);
 		expect(warnings).toHaveLength(0);
+	});
+});
+
+describe('the middle of the table in a local game', () => {
+	const trumpButton = () => document.querySelector('.trump-btn') as HTMLButtonElement;
+	const bidsText = () => document.querySelector('.table-bids')?.textContent;
+
+	it('asks for a trump, and stands out once there is a highest bidder', () => {
+		showPad('local');
+		expect(trumpButton().textContent).toContain('Choose trump');
+		expect(trumpButton().className).not.toContain('btn-action');
+
+		bid(0, 5);
+		expect(trumpButton().className).toContain('btn-action');
+
+		fireEvent.click(trumpButton());
+		fireEvent.click(button('NT'));
+		expect(saved.trump).toBe('NT');
+		expect(trumpButton().textContent).toContain('Change');
+		expect(trumpButton().className).not.toContain('btn-action');
+	});
+
+	it('shows only the trump while the tricks are counted', () => {
+		showPad('local', { data: { trump: 'NT', inputMode: INPUT_MODE.WON } });
+		expect(trumpButton().textContent).toBe('NT');
+		expect(trumpButton().disabled).toBe(true);
+	});
+
+	it.each([
+		['no bids yet', { segment: '' }, 'Bids: 0'],
+		['some bids', { bid0: 6, bid1: 2, segment: -5 }, 'Bids: 8'],
+		['all bids, under 13', { bid0: 6, bid1: 2, bid2: 0, bid3: 4, segment: -1 }, '1 under'],
+		['all bids, over 13', { bid0: 6, bid1: 5, bid2: 0, bid3: 4, segment: 2 }, '2 over']
+	])('sums up the bids: %s', (_, data, text) => {
+		showPad('local', { data: data as Partial<IRoundData> });
+		expect(bidsText()).toBe(text);
 	});
 });
 
