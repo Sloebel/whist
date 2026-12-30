@@ -46,7 +46,8 @@
 	--seat-row-height: 74px;
 	--trick-height: 176px;
 	--bid-button-height: 44px;
-	--numbers-pad-height: calc(2 * var(--bid-button-height) + 16px);
+	--numbers-gap: 4px;
+	--numbers-pad-height: calc(2 * var(--bid-button-height) + var(--numbers-gap) + 12px);
 
 	@media (min-height: 640px) {
 		--trick-height: 200px;
@@ -77,6 +78,7 @@
 			--below-seats: 8px;
 			--trick-max-height: calc(var(--numbers-pad-height) + clamp(190px, 30cqh, 250px));
 			--bid-button-height: clamp(48px, 10cqh, 72px);
+			--numbers-gap: clamp(14px, 3.4cqh, 28px);
 			--seat-row-height: clamp(74px, 13cqh, 108px);
 			--seat-font-size: clamp(14px, 2.2cqh, 18px);
 		}
@@ -88,6 +90,7 @@
 			--seat-row-height: clamp(74px, 11cqh, 96px);
 			--seat-font-size: 14px;
 			--bid-button-height: clamp(44px, 7.2cqh, 60px);
+			--numbers-gap: clamp(4px, calc(4cqh - 15px), 18px);
 		}
 	}
 
@@ -194,7 +197,7 @@
 		position: relative;
 		z-index: 1;
 		height: var(--numbers-pad-height);
-		padding-top: 4px;
+		padding-top: var(--numbers-gap);
 	}
 
 	.confirm-trump-bid {
