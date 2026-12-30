@@ -1,11 +1,9 @@
-import "@testing-library/jest-dom";
+import '@testing-library/jest-dom/vitest';
 
-jest.mock("lottie-react", () => {
-  const React = require("react");
-  return {
-    __esModule: true,
-    default: React.forwardRef((_props: Record<string, unknown>, _ref: unknown) =>
-      React.createElement("div", { "data-testid": "lottie-mock" })
-    ),
-  };
+vi.mock('lottie-react', async () => {
+	const React = await import('react');
+
+	return {
+		default: React.forwardRef(() => React.createElement('div', { 'data-testid': 'lottie-mock' }))
+	};
 });

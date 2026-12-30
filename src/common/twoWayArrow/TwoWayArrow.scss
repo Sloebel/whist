@@ -5,12 +5,12 @@ $angle: 40deg;
 @mixin arrowTransform( $angle, $x: 0, $y: 0 ) {
   i:first-child {
     transform: translate( -$x, $y ) rotate( $angle );
-    height: $size/2;
+    height: calc($size / 2);
   }
 
   i:last-child {
     transform: translate( $x, $y ) rotate( -$angle );   
-    height: $size/2;
+    height: calc($size / 2);
   }
 }
 
@@ -29,7 +29,7 @@ $angle: 40deg;
     // width: $thickness;
     width: 0;
     height: $size;
-    border-radius: $thickness / 2;
+    border-radius: calc($thickness / 2);
     background: var(--on-table);
 
     transition: all 0.15s ease;
@@ -37,7 +37,7 @@ $angle: 40deg;
   
   span {
     i {
-      height: $size/2;
+      height: calc($size / 2);
     }
   }
   
@@ -68,7 +68,7 @@ $angle: 40deg;
     
     i {
       transform-origin: 50% 100%;    
-      top: -$size/2;
+      top: calc(-1 * $size / 2);
     }
   }
   

@@ -1,7 +1,7 @@
 import { calcIfRoundFell, calculateHandWinner, cardsList, dealCards } from './game-utils';
 import { IRoundData } from '../models/IGameModel';
 
-jest.mock('../firebase', () => ({ fire: {} }));
+vi.mock('../firebase', () => ({ fire: {} }));
 
 const winnerOf = (trump: string, ...cards: string[]) => {
 	const thrownCards = cards.map((card, i) => ({ player: (i + 1) % 4, card }));
