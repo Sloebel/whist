@@ -18,6 +18,7 @@
 			"type": "image/png"
 		}
 	],
+	"id": "/whist/",
 	"start_url": "/whist/",
 	"scope": "/whist/",
 	"display": "standalone",
