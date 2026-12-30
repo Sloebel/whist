@@ -9,18 +9,20 @@ import { GameMode } from '../models/IGameModel';
 const mockDatabase = new FakeDatabase();
 const BLOCKED_BY = 'leagues/list/_1/blockedBy';
 
-jest.mock('../firebase', () => ({
+vi.mock('../firebase', () => ({
 	fire: { auth: () => ({ currentUser: { uid: 'bluff' } }), database: () => ({ ref: mockDatabase.ref }) }
 }));
-jest.mock('../authentication/withAuthorization', () => () => (component: unknown) => component);
-jest.mock('../game/GameTab', () => () => null);
-jest.mock('../leagueSummary/LeagueSummary', () => () => null);
-jest.mock('../dialogs/Dialog', () => ({ dialogProps }: { dialogProps: { onAfterClose: (mode: GameMode) => void } }) => (
-	<>
-		<button onClick={() => dialogProps.onAfterClose('local' as GameMode)}>Frontal</button>
-		<button onClick={() => dialogProps.onAfterClose('remote' as GameMode)}>OnLine</button>
-	</>
-));
+vi.mock('../authentication/withAuthorization', () => ({ default: () => (component: unknown) => component }));
+vi.mock('../game/GameTab', () => ({ default: () => null }));
+vi.mock('../leagueSummary/LeagueSummary', () => ({ default: () => null }));
+vi.mock('../dialogs/Dialog', () => ({
+	default: ({ dialogProps }: { dialogProps: { onAfterClose: (mode: GameMode) => void } }) => (
+		<>
+			<button onClick={() => dialogProps.onAfterClose('local' as GameMode)}>Frontal</button>
+			<button onClick={() => dialogProps.onAfterClose('remote' as GameMode)}>OnLine</button>
+		</>
+	)
+}));
 
 const players = ['ace', 'bluff', 'clover', 'dealer'].map(key => ({ key, nickname: key }));
 const games = (): any[] => Object.values(mockDatabase.get('leagueGames/_1') || {});
@@ -61,14 +63,14 @@ async function choose(mode: 'Frontal' | 'OnLine') {
 let everyoneJoins: () => void;
 
 beforeEach(() => {
-	jest.spyOn(console, 'error').mockImplementation(() => undefined);
-	jest.spyOn(console, 'log').mockImplementation(() => undefined);
-	jest
+	vi.spyOn(console, 'error').mockImplementation(() => undefined);
+	vi.spyOn(console, 'log').mockImplementation(() => undefined);
+	vi
 		.spyOn(LeagueService, 'invitePlayers')
 		.mockImplementation(() => new Promise(resolve => (everyoneJoins = () => resolve(true))));
 });
 
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => vi.restoreAllMocks());
 
 test('a frontal game starts and frees the league', async () => {
 	openLeague();
