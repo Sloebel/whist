@@ -1,0 +1,35 @@
+name: Nightly browser test
+
+# Plays the full game of browser-test.yml at night, if master changed since the last nightly run.
+on:
+  schedule:
+    - cron: '17 1 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  # Has this commit already had a nightly run? This run counts as one too.
+  changed:
+    name: Did master change?
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      changed: ${{ steps.runs.outputs.changed }}
+    steps:
+      - id: runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNS: repos/${{ github.repository }}/actions/workflows/nightly.yml/runs?event=schedule&head_sha=${{ github.sha }}
+        run: |
+          count=$(gh api "$RUNS" --jq .total_count)
+          echo "Nightly runs of this commit: $count"
+          if [ "$count" -le 1 ]; then echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+
+  browser-test:
+    name: Browser test
+    needs: changed
+    if: needs.changed.outputs.changed == 'true'
+    uses: ./.github/workflows/browser-test.yml
