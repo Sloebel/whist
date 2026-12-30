@@ -38,7 +38,12 @@ export interface ILeagueState {
 	leagueGames: Array<any>;
 	drawerVisible: boolean;
 	newGameDialog: boolean;
+	gamesLoaded: boolean;
 }
+
+// The leagues where this player is starting a game now. It isn't in the state because an online game
+// still starts if the player leaves this page while waiting for the others to join.
+const startingGames = new Set<string>();
 
 type TParams = { leagueID?: string };
 
@@ -47,6 +52,7 @@ export interface ILeagueProps extends RouteComponentProps<TParams> {}
 class League extends React.Component<ILeagueProps, ILeagueState> {
 	private leagueRef: firebase.database.Reference;
 	private leagueGamesRef: firebase.database.Reference;
+	private isUnmounted = false;
 
 	constructor(props: ILeagueProps) {
 		super(props);
@@ -63,7 +69,8 @@ class League extends React.Component<ILeagueProps, ILeagueState> {
 			league: { title: '', players: [] },
 			leagueGames: [],
 			drawerVisible: false,
-			newGameDialog: false
+			newGameDialog: false,
+			gamesLoaded: false
 			// activeGame: `0`
 		};
 
@@ -81,6 +88,12 @@ class League extends React.Component<ILeagueProps, ILeagueState> {
 	}
 
 	public componentWillUnmount() {
+		this.isUnmounted = true;
+
+		if (this.state.newGameDialog) {
+			this.stopStarting();
+		}
+
 		this.leagueRef.off('value');
 	}
 
@@ -97,6 +110,11 @@ class League extends React.Component<ILeagueProps, ILeagueState> {
 					},
 					loading: false
 				});
+
+				// Left from an earlier visit. Only this player can clear it.
+				if (leagueData.blockedBy === fire.auth().currentUser?.uid && !this.isStarting()) {
+					this.unblockLeague();
+				}
 			}
 		});
 
@@ -123,6 +141,9 @@ class League extends React.Component<ILeagueProps, ILeagueState> {
 				};
 			});
 		});
+
+		// Comes after a child_added for every game.
+		this.leagueGamesRef.once('value', () => this.setState({ gamesLoaded: true }));
 	}
 
 	public render() {
@@ -214,7 +235,7 @@ class League extends React.Component<ILeagueProps, ILeagueState> {
 						</Menu.Item>
 					))}
 
-					<Menu.Item key="new_game">
+					<Menu.Item key="new_game" disabled={!this.canStartGame()}>
 						<PlusOutlined />
 						<span>New Game</span>
 					</Menu.Item>
@@ -249,21 +270,7 @@ class League extends React.Component<ILeagueProps, ILeagueState> {
 		const key = item.key;
 
 		if (key === 'new_game') {
-			if (this.isAddGameOk()) {
-				// trying to block the leauge database by adding to the league blockedBy attribute value with the user Id
-				// together with the database rules preventing other user from updating the league data
-				this.blockLeague().then(
-					() => {
-						this.setNewGameDialogState(true);
-					},
-					(error: Error | null) => {
-						console.error(error);
-						message.warning('One of the players is blocking!!');
-					}
-				);
-			} else {
-				message.warning('Last Game is not finished yet!!');
-			}
+			this.startNewGame();
 		} else if (key !== 'main_menu' && key !== this.state.menuSelected) {
 			this.setState({ menuSelected: key });
 		}
@@ -271,16 +278,60 @@ class League extends React.Component<ILeagueProps, ILeagueState> {
 		setTimeout(this.toggleDrawer, 200);
 	}
 
-	private blockLeague() {
-		const userId = fire.auth().currentUser?.uid;
+	private async startNewGame() {
+		startingGames.add(this.leagueKey);
+		this.forceUpdate();
 
-		return this.leagueRef.child('blockedBy').set(userId);
+		try {
+			// trying to block the leauge database by adding to the league blockedBy attribute value with the user Id
+			// together with the database rules preventing other user from updating the league data
+			await this.blockLeague();
+		} catch (error) {
+			console.error(error);
+			startingGames.delete(this.leagueKey);
+			this.forceUpdate();
+			message.warning('One of the players is blocking!!');
+			return;
+		}
+
+		// Another player may have started a game just before the league was blocked.
+		if (!(await this.getLastGame()).isFinished) {
+			this.stopStarting();
+			message.warning('Last Game is not finished yet!!');
+		} else if (this.isUnmounted) {
+			this.stopStarting();
+		} else {
+			this.setNewGameDialogState(true);
+		}
+	}
+
+	private async blockLeague() {
+		const blockedByRef = this.leagueRef.child('blockedBy');
+
+		await blockedByRef.set(fire.auth().currentUser?.uid);
+		// If the player closes the app before the game starts, the others can start one.
+		blockedByRef.onDisconnect().remove();
 	}
 
 	private unblockLeague() {
-		this.leagueRef.update({
-			blockedBy: null
-		});
+		const blockedByRef = this.leagueRef.child('blockedBy');
+
+		blockedByRef.onDisconnect().cancel();
+		blockedByRef.remove().catch(error => console.error(error));
+	}
+
+	private stopStarting() {
+		startingGames.delete(this.leagueKey);
+		this.unblockLeague();
+		this.forceUpdate();
+	}
+
+	private get leagueKey() {
+		return `${this.leagueRef.key}`;
+	}
+
+	private isStarting() {
+		return startingGames.has(this.leagueKey);
 	}
 
 	private setNewGameDialogState = (show: boolean) => {
@@ -295,7 +346,6 @@ class League extends React.Component<ILeagueProps, ILeagueState> {
 		});
 
 		if (gameMode === 'local') {
-			this.unblockLeague();
 			this.addGame(gameMode);
 		} else if (gameMode === 'remote') {
 			this.setState({ loading: true });
@@ -311,13 +361,20 @@ class League extends React.Component<ILeagueProps, ILeagueState> {
 		}
 	}
 
-	private addGame = (gameMode: GameMode) => {
-		const { league, leagueGames } = this.state;
-		const { leagueID, players, blockedBy } = league;
+	private addGame = async (gameMode: GameMode) => {
+		const { leagueID, players } = this.state.league;
 
 		const { history, match } = this.props;
-		const newGameId = leagueGames.length + 1;
+		const lastGame = await this.getLastGame();
 
+		// The league isn't blocked if the connection was lost while the other players joined.
+		if (!lastGame.isFinished) {
+			this.stopStarting();
+			message.warning('Last Game is not finished yet!!');
+			return;
+		}
+
+		const newGameId = lastGame.gameID + 1;
 		const newGameKey = fire.database().ref().child('games').push().key;
 
 		const gameTpl = gameDataTpl(players as IPlayer[], gameMode);
@@ -325,7 +382,7 @@ class League extends React.Component<ILeagueProps, ILeagueState> {
 
 		updates[`/games/${newGameKey}`] = {
 			gameID: newGameId,
-			dealer: gameMode === 'remote' && blockedBy ? blockedBy : '',
+			dealer: gameMode === 'remote' ? fire.auth().currentUser?.uid : '',
 			...gameTpl.gameData
 		};
 		updates[`/leagueGames/_${leagueID}/${newGameKey}`] = {
@@ -337,13 +394,20 @@ class League extends React.Component<ILeagueProps, ILeagueState> {
 		updates[`/leagueGamesSummary/_${leagueID}/${newGameKey}`] = {
 			...gameTpl.gameSummary
 		};
+		// In the same update as the game, so nobody can start another one in between.
+		updates[`/leagues/list/_${leagueID}/blockedBy`] = null;
 
 		fire.database()
 			.ref()
 			.update(updates, error => {
+				this.stopStarting();
+
 				if (!error) {
 					this.setState({ menuSelected: `${newGameId}` });
 					history.push(`${match.url}${routes.GAME}/${newGameId}`);
+				} else {
+					console.error(error);
+					message.warning('One of the players is blocking!!');
 				}
 			});
 	};
@@ -352,11 +416,20 @@ class League extends React.Component<ILeagueProps, ILeagueState> {
 		return players && gameMode === 'remote' ? shufflePlayers(players) : null;
 	}
 
-	private isAddGameOk() {
-		const { leagueGames } = this.state;
+	private canStartGame() {
+		const { leagueGames, gamesLoaded } = this.state;
 		const lastGame = leagueGames[leagueGames.length - 1];
 
-		return !lastGame || lastGame.status === GAME_STATUS.FINISHED;
+		return gamesLoaded && !this.isStarting() && (!lastGame || lastGame.status === GAME_STATUS.FINISHED);
+	}
+
+	// From the database, because the state can be behind.
+	private async getLastGame() {
+		const games: any[] = Object.values((await this.leagueGamesRef.once('value')).val() || {});
+		const gameID = Math.max(0, ...games.map(game => game.gameID));
+		const lastGame = games.find(game => game.gameID === gameID);
+
+		return { gameID, isFinished: !lastGame || lastGame.status === GAME_STATUS.FINISHED };
 	}
 }
 
