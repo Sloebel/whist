@@ -11,14 +11,80 @@
   }
 }
 
-.cards-modal-dialog {
-  .ant-modal-body {
-    display: flex;
-    justify-content: space-between;
+.trump-btn.ant-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 84px;
+  height: auto;
+  min-height: 48px;
+  padding: 6px 12px;
+  border-color: var(--surface);
+  border-radius: 12px !important;
+  background: var(--surface);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+  color: var(--ink);
+  font-weight: 600;
+
+  &:active {
+    box-shadow: none;
+    transform: translateY(3px);
   }
 
-  .ant-modal-close-x {
-    display: none;
+  .anticon-down {
+    margin-left: 2px;
+    font-size: 10px;
+  }
+
+  .trump-symbol {
+    font-size: 30px;
+    line-height: 32px;
+  }
+
+  .trump-change {
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  /* Nothing to tap while the tricks are counted: only the symbol, without the button's depth */
+  &[disabled] {
+    min-width: 56px;
+    background: var(--surface) !important;
+    box-shadow: none;
+    color: var(--ink) !important;
+    transform: none;
+  }
+}
+
+.cards-modal-dialog {
+  .ant-modal-body {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    padding: 16px;
+  }
+
+  .card-btn {
+    width: 100%;
+    height: 72px;
+    padding: 0;
+    font-size: 32px;
+
+    &:last-child {
+      font-size: 22px;
+      font-weight: 600;
+    }
+  }
+
+  /* On a phone the choice opens at the bottom, near the thumb */
+  @media screen and (max-width: 595px) {
+    position: absolute;
+    top: auto;
+    right: 0;
+    bottom: 12px;
+    left: 0;
+    padding-bottom: 0;
   }
 }
 
@@ -26,9 +92,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 5px;
-  height: 50px;
-  width: 40px;
-  border-radius: 5px;
-  font-size: 18px;
+  border-radius: 8px;
+  height: 48px;
+  width: 48px;
+  font-size: 22px;
 }

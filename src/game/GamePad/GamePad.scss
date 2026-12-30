@@ -42,8 +42,61 @@
 }
 
 .game-pad-container {
+	/* Row heights for browsers without container units. They keep both rows of cards visible on a 375 x 548 screen. */
+	--seat-row-height: 74px;
+	--trick-height: 176px;
+	--bid-button-height: 44px;
+	--numbers-gap: 4px;
+	--numbers-pad-height: calc(2 * var(--bid-button-height) + var(--numbers-gap) + 12px);
+
+	@media (min-height: 640px) {
+		--trick-height: 200px;
+		--bid-button-height: 48px;
+	}
+
+	@media (min-height: 760px) {
+		.mobile-mode & {
+			--seat-row-height: 84px;
+			--trick-height: 236px;
+			--bid-button-height: 54px;
+		}
+	}
+
+	/* Row heights that follow the space the phone really has (100cqh is the height of the slide, see GameTab.scss) */
+	@supports (height: 1cqh) {
+		.game-mobile-view & {
+			/* "Round" line and the space around it */
+			--heading-height: 30px;
+			--trick-height: clamp(
+				176px,
+				calc(100cqh - var(--heading-height) - 2 * var(--seat-row-height) - var(--below-seats)),
+				var(--trick-max-height)
+			);
+
+			/* Frontal game: no cards, so everything can grow. The gap between the seats has a limit, */
+			/* so on a tall phone the rest of the space stays empty at the bottom. */
+			--below-seats: 8px;
+			--trick-max-height: calc(var(--numbers-pad-height) + clamp(190px, 30cqh, 250px));
+			--bid-button-height: clamp(48px, 10cqh, 72px);
+			--numbers-gap: clamp(14px, 3.4cqh, 28px);
+			--seat-row-height: clamp(74px, 13cqh, 108px);
+			--seat-font-size: clamp(14px, 2.2cqh, 18px);
+		}
+
+		.mode-remote & {
+			/* Room for the hand: part of the second row on a short screen, all of it on a tall one */
+			--below-seats: clamp(134px, calc(50cqh - 110px), 280px);
+			--trick-max-height: 340px;
+			--table-max-height: 80cqw;
+			--seat-row-height: clamp(74px, 11cqh, 96px);
+			--seat-font-size: 14px;
+			--bid-button-height: clamp(44px, 7.2cqh, 60px);
+			--numbers-gap: clamp(4px, calc(4cqh - 15px), 18px);
+		}
+	}
+
 	margin-top: 0;
-	padding-top: 8px;
+	padding-top: 4px;
 	display: block;
 	width: 100%;
 	height: 100%;
@@ -55,8 +108,11 @@
 
 	h3 {
 		color: inherit;
-		margin-bottom: 12px;
-		padding-left: 6px;
+		height: 26px;
+		margin-bottom: 0;
+		padding-left: 12px;
+		font-size: 16px;
+		line-height: 26px;
 	}
 
 	.segment {
@@ -80,21 +136,277 @@
 		color: var(--missed);
 	}
 
-	.number-pad-placement {
-		width: 148px;
-		height: 188px;
+	h3 + .ant-row {
+		height: var(--seat-row-height);
+	}
+
+	.round-status {
+		line-height: 20px;
+
+		.toggle-sound-btn {
+			position: absolute;
+			top: -5px;
+			left: 72px;
+		}
+
+		/* Beside "Round", so the row keeps its height */
+		.fell-indicator,
+		.factor-indicator {
+			position: absolute;
+			top: -25px;
+			left: 72px;
+			margin: 0;
+			white-space: nowrap;
+			font-weight: 600;
+		}
+	}
+
+	/* Gives way on narrow phones, so the seats stay on one row */
+	.trick-placement {
+		flex: 0 1 148px;
+		min-width: 0;
+	}
+
+	/* The seats sit around a table, with the trump and the bids in the middle */
+	&.round-table {
+		isolation: isolate;
+		/* From the middle of the top seat to the middle of the bottom one */
+		--seats-distance: calc(var(--trick-height) + var(--seat-row-height));
+		--table-middle: calc(30px + (var(--seat-row-height) + var(--seats-distance)) / 2);
+
+		&.with-numbers-pad {
+			--seats-distance: calc(var(--trick-height) - var(--numbers-pad-height) + var(--seat-row-height));
+		}
+
+		&::before {
+			content: '';
+			position: absolute;
+			z-index: -1;
+			top: calc(30px + var(--seat-row-height) / 2);
+			left: 14%;
+			right: 14%;
+			height: var(--seats-distance);
+			border: 3px solid rgba(255, 255, 255, 0.16);
+			border-radius: 50%;
+			background: rgba(0, 0, 0, 0.13);
+		}
+
+		/* As wide as the online trump button, so the top seat stays in the middle */
+		.trump-corner {
+			width: 48px;
+		}
+
+		.trick-placement {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: 8px;
+		}
+
+		.table-bids {
+			font-size: 20px;
+			font-weight: 700;
+			line-height: 24px;
+			white-space: nowrap;
+		}
+	}
+
+	/* Online game: the trump and the bids move to the corners for the play, as the cards land in the middle */
+	.mode-remote &.round-table {
+		/* The table is never taller than wide: on a tall screen the top and bottom seats move in to a circle */
+		--table-height: min(var(--seats-distance), var(--table-max-height, 1000px));
+		--seat-shift: calc((var(--seats-distance) - var(--table-height)) / 2);
+
+		&::before {
+			top: calc(var(--table-middle) - var(--table-height) / 2);
+			left: 50%;
+			right: auto;
+			width: clamp(min(72%, 1.9 * var(--table-height)), var(--table-height), 80%);
+			height: var(--table-height);
+			transform: translateX(-50%);
+		}
+
+		/* The rows keep the same place for bidding and play, and only shifts move the seats, so they can glide */
+		--numbers-shift: 0px;
+
+		&.with-numbers-pad {
+			--numbers-shift: var(--numbers-pad-height);
+		}
+
+		.thrown-cards-marker + .ant-row {
+			height: var(--trick-height);
+		}
+
+		.numbers-pad-row {
+			position: absolute;
+			top: calc(30px + 2 * var(--seat-row-height) + var(--trick-height) - var(--numbers-pad-height));
+			left: 0;
+			width: 100%;
+
+			@media (prefers-reduced-motion: no-preference) {
+				animation: numbers-appear 0.6s ease-in-out;
+			}
+		}
+
+		.item2 {
+			transform: translateY(var(--seat-shift));
+		}
+
+		.item4,
+		.item6 {
+			transform: translateY(calc(var(--numbers-shift) / -2));
+		}
+
+		.own-seat-row {
+			transform: translateY(calc(-1 * (var(--numbers-shift) + var(--seat-shift))));
+		}
+
+		/* Both corners are placed on the whole pad, so what is in them can move to the middle */
+		.round-status,
+		.trump-corner {
+			position: absolute;
+			z-index: 1;
+			top: 30px;
+			left: 0;
+			width: 100%;
+			padding-left: 9%;
+			pointer-events: none;
+
+			> * {
+				pointer-events: auto;
+			}
+		}
+
+		.toggle-sound-btn,
+		.fell-indicator,
+		.factor-indicator {
+			left: calc(9% + 72px);
+
+			@media (max-width: 339px) {
+				left: calc(9% + 58px);
+			}
+		}
+
+		/* Keeps the line of the bids free */
+		.segment + div {
+			margin-top: 20px;
+		}
+
+		.cards-modal,
+		.segment {
+			position: absolute;
+			white-space: nowrap;
+		}
+
+		&::before,
+		.item2,
+		.item4,
+		.item6,
+		.own-seat-row,
+		.cards-modal,
+		.segment,
+		.segment + div {
+			@media (prefers-reduced-motion: no-preference) {
+				transition: all 0.6s ease-in-out;
+			}
+		}
+
+		.cards-modal {
+			top: 0;
+			left: 89%;
+			transform: translateX(-50%);
+		}
+
+		.segment {
+			top: 22px;
+			left: 9%;
+		}
+
+		&.with-numbers-pad {
+			.cards-modal {
+				top: calc(var(--table-middle) - 30px - 14px);
+				left: 50%;
+				transform: translate(-50%, -50%);
+				/* hides the word "trump" */
+				font-size: 0;
+			}
+
+			.segment {
+				top: calc(var(--table-middle) - 30px + 14px);
+				left: 50%;
+				transform: translateX(-50%);
+				font-size: 19px;
+				font-weight: 700;
+				line-height: 24px;
+			}
+
+			.segment + div {
+				margin-top: 0;
+			}
+
+			.arrow-indicator {
+				display: none;
+			}
+
+			/* Little room between the seats: side by side */
+			@media (max-height: 639px) {
+				.cards-modal {
+					top: calc(var(--table-middle) - 30px);
+					left: calc(50% - 38px);
+				}
+
+				.segment {
+					top: calc(var(--table-middle) - 42px);
+					left: calc(50% + 28px);
+					font-size: 16px;
+				}
+			}
+		}
+	}
+
+	/* The thrown cards are placed around a 188px high area (CARD_MARKER_HEIGHT). Keep it centred on the trick row. */
+	.thrown-cards-marker {
+		position: relative;
+		top: calc((var(--trick-height) - 188px) / 2);
+	}
+
+	.thrown-cards-marker + .ant-row {
+		flex-wrap: nowrap;
+		height: var(--trick-height);
+		align-items: center;
+
+		.item {
+			flex-shrink: 0;
+		}
+	}
+
+	&.with-numbers-pad .thrown-cards-marker + .ant-row {
+		height: calc(var(--trick-height) - var(--numbers-pad-height));
+	}
+
+	.own-seat-row {
+		position: relative;
+		z-index: 1;
+		height: var(--seat-row-height);
+		align-items: center;
+	}
+
+	.numbers-pad-row {
+		position: relative;
+		z-index: 1;
+		height: var(--numbers-pad-height);
+		padding-top: var(--numbers-gap);
 	}
 
 	.confirm-trump-bid {
-		display: flex;
-		justify-content: center;
-		padding: 8px 0;
-		z-index: 2;
-		position: relative;
+		position: absolute;
+		left: 12px;
+		top: 50%;
+		transform: translateY(-50%);
 
 		.ant-btn {
-			min-width: 160px;
-			height: 44px;
+			height: 48px;
+			padding: 0 12px;
 			font-size: 16px;
 		}
 	}
@@ -105,6 +417,9 @@
 		border-color: var(--seat);
 		border-left-width: 1px;
 		border-radius: 10px !important;
+		padding: 4px 12px;
+		font-size: var(--seat-font-size, 14px);
+		line-height: calc(var(--seat-font-size, 14px) + 6px);
 		color: var(--on-seat);
 
 		&::before {
@@ -164,6 +479,13 @@
 		width: 100%;
 		// height: 100%;
 		z-index: 1;
+
+		/* Small screens: keep the thrown cards clear of the names on the seats */
+		@media (max-height: 639px), (max-width: 374px) {
+			img {
+				transform: scale(0.85);
+			}
+		}
 	}
 
 	.revealed-cards-container {
@@ -207,7 +529,7 @@
 	.claim-controls {
 		display: flex;
 		justify-content: center;
-		padding: 12px 0;
+		padding: 2px 0;
 		z-index: 2;
 		position: relative;
 
@@ -221,6 +543,11 @@
 			transition: all 0.25s ease;
 			box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
 		}
+	}
+}
 
+@keyframes numbers-appear {
+	from {
+		opacity: 0;
 	}
 }

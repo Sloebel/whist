@@ -223,7 +223,7 @@
 	flex-direction: column;
 
 	.round-navigation {
-		flex: 1;
+		flex: 0 0 48px;
 		display: flex;
 		align-items: center;
 		justify-content: flex-end;
@@ -324,7 +324,6 @@
 	}
 	.item8 {
 		transform: translateY(0px);
-		margin-top: 12px;
 	}
 	.cards-pad {
 		grid-gap: 4px;
@@ -355,6 +354,11 @@
 	.my-carousel-slide {
 		width: 100%;
 		min-width: 100%;
+	}
+
+	/* The game pad sizes its rows by the height of its slide */
+	.my-carousel-slide:last-child {
+		container-type: size;
 	}
 }
 

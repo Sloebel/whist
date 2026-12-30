@@ -110,6 +110,17 @@ class GamePad extends Component<GamePadProps, GamePadState> {
 		this.handleReorderPlayersAfterClose = this.handleReorderPlayersAfterClose.bind(this);
 	}
 
+	componentDidMount() {
+		window.addEventListener('resize', this.handleResize);
+	}
+
+	componentWillUnmount() {
+		window.removeEventListener('resize', this.handleResize);
+	}
+
+	/** The thrown cards are placed by measuring the table, so they must follow when the screen changes */
+	handleResize = () => this.forceUpdate();
+
 	componentDidUpdate(prevProps: GamePadProps) {
 		if (this.props.gameMode === 'remote') {
 			const { devicePlayerIndex, ownCardsState } = this.props;
@@ -500,6 +511,7 @@ class GamePad extends Component<GamePadProps, GamePadState> {
 		const showResetBids = inputMode === INPUT_MODE.BID && hasAnyBid && !hasAnyWon && (!isRemote || isDealer);
 		const showPassButton =
 			isRemote && inputMode === INPUT_MODE.BID && typeof currentRoundData.highestBidder !== 'number';
+		const showNumbersPad = !isRemote || inputMode !== INPUT_MODE.WON;
 		const showConfirmTrumpBid =
 			this.isTrumpBidding() &&
 			GamePad.getResolvedTrumpWinner(currentRoundData.trumpBidding) === devicePlayerIndex;
@@ -510,34 +522,50 @@ class GamePad extends Component<GamePadProps, GamePadState> {
 				? fluidPassEntry != null && 'passed' in fluidPassEntry
 				: (currentRoundData.passedPlayers || []).includes(devicePlayerIndex!));
 
+		const trumpButton = (
+			<CardsModal
+				trump={this.getTrumpForModal()}
+				onChange={this.handleCardsPadChange}
+				disabled={inputMode === INPUT_MODE.WON}
+				visible={trumpModalVisible}
+				labelled={!isRemote}
+				needed={typeof currentRoundData.highestBidder === 'number'}
+			/>
+		);
+
 		return (
 			<Radio.Group
 				buttonStyle="solid"
-				className={`game-pad-container ${fell ? 'round-fell' : ''} ${devicePlayerPassed ? 'own-passed' : ''}`}
+				className={`game-pad-container ${fell ? 'round-fell' : ''} ${devicePlayerPassed ? 'own-passed' : ''} ${
+					showNumbersPad ? 'with-numbers-pad' : ''
+				} round-table`}
 				onChange={this.setSelectedPlayer}
 				value={selectedPlayer}
 			>
 				<h3>Round: {round}</h3>
 				<Row justify="space-around">
-					<Col>
+					<Col className="round-status">
 						<Switch
 							onChange={this.handleSwitchMode}
 							checkedChildren={isRemote ? ' Play ' : ' Won '}
 							unCheckedChildren=" Bid "
 							checked={inputMode === INPUT_MODE.WON}
 						/>
-						<div className="segment">
-							Bids:{' '}
-							<Css type={CSS_TRANSITIONS.FADE_IN}>
-								{!isAllBids ? `${segment && 13 + (segment as number)}` : segment}
-							</Css>
-							<TwoWayArrow
-								direction={
-									isAllBids &&
-									(Number(segment) > 0 ? TWO_WAY_ARROW_DIRECTION.TOP : TWO_WAY_ARROW_DIRECTION.BOTTOM)
-								}
-							/>
-						</div>
+						{isRemote && (
+							<div className="segment">
+								Bids:{' '}
+								<Css type={CSS_TRANSITIONS.FADE_IN}>
+									{inputMode === INPUT_MODE.WON ? segment : this.getTotalBids(currentRoundData)}
+								</Css>
+								<TwoWayArrow
+									direction={
+										inputMode === INPUT_MODE.WON &&
+										isAllBids &&
+										(Number(segment) > 0 ? TWO_WAY_ARROW_DIRECTION.TOP : TWO_WAY_ARROW_DIRECTION.BOTTOM)
+									}
+								/>
+							</div>
+						)}
 						<div>Check: {check ? 'yes' : 'no'}</div>
 						<Css type={CSS_TRANSITIONS.FADE_IN}>
 							{fell ? <div className="fell-indicator">round fell</div> : ''}
@@ -553,34 +581,24 @@ class GamePad extends Component<GamePadProps, GamePadState> {
 						)}
 					</Col>
 					<Col className="item item2">{playersButtons[nextPlayerIndex(devicePlayerIndex! + 1)]}</Col>
-					<Col>
-						<CardsModal
-							trump={this.getTrumpForModal()}
-							onChange={this.handleCardsPadChange}
-							disabled={inputMode === INPUT_MODE.WON}
-							visible={trumpModalVisible}
-						/>
-					</Col>
+					<Col className="trump-corner">{isRemote && trumpButton}</Col>
 				</Row>
 
 				<div className="thrown-cards-marker" ref={el => (this.cardsMarkerRef = el)}></div>
 
 				<Row justify="space-around">
 					<Col className="item item4">{playersButtons[nextPlayerIndex(devicePlayerIndex!)]}</Col>
-					<Col style={{ zIndex: 1 }}>
-						{isRemote && inputMode === INPUT_MODE.WON ? (
-							<div className="number-pad-placement"></div>
-						) : (
-							<NumbersPad
-								disabledNumber={this.calculateDisableNum()}
-								onSelect={this.handleNumberSelect}
-								disabled={this.isNumberPadDisabled()}
-							/>
+					<Col className="trick-placement">
+						{!isRemote && (
+							<>
+								{trumpButton}
+								<div className="table-bids">{this.getBidsText(currentRoundData)}</div>
+							</>
 						)}
 					</Col>
 					<Col className="item item6">{playersButtons[nextPlayerIndex(devicePlayerIndex! + 2)]}</Col>
 				</Row>
-				<Row justify="center" style={{ position: 'relative', zIndex: 1 }}>
+				<Row justify="center" className="own-seat-row">
 					<Col className="item item8">{playersButtons[devicePlayerIndex!]}</Col>
 					{showReorderPlayers && (
 						<div>
@@ -620,12 +638,22 @@ class GamePad extends Component<GamePadProps, GamePadState> {
 							<span className="reset-label">Reset Bids</span>
 						</div>
 					)}
+
+					{showConfirmTrumpBid && (
+						<div className="confirm-trump-bid">
+							<Button className="btn-action" onClick={this.confirmTrumpBidding}>
+								Confirm Bid
+							</Button>
+						</div>
+					)}
 				</Row>
-				{showConfirmTrumpBid && (
-					<div className="confirm-trump-bid">
-						<Button className="btn-action" onClick={this.confirmTrumpBidding}>
-							Confirm Bid
-						</Button>
+				{showNumbersPad && (
+					<div className="numbers-pad-row">
+						<NumbersPad
+							disabledNumber={this.calculateDisableNum()}
+							onSelect={this.handleNumberSelect}
+							disabled={this.isNumberPadDisabled()}
+						/>
 					</div>
 				)}
 				{isRemote && this.getThrownCardsPlacement()}
@@ -1104,6 +1132,20 @@ class GamePad extends Component<GamePadProps, GamePadState> {
 		Array(4)
 			.fill(1)
 			.every((_, i) => typeof roundData[`bid${i}`] === 'number');
+
+	getTotalBids(roundData: IRoundData): number {
+		return [0, 1, 2, 3].reduce((total, i) => total + Number(roundData[`bid${i}`] || 0), 0);
+	}
+
+	getBidsText(roundData: IRoundData): string {
+		const total = this.getTotalBids(roundData);
+
+		if (this.isAllBids(roundData)) {
+			return `${Math.abs(total - 13)} ${total > 13 ? 'over' : 'under'}`;
+		}
+
+		return `Bids: ${total}`;
+	}
 
 	getTrumpForModal(): string {
 		const roundData = this.getRoundData();
