@@ -27,7 +27,7 @@ The expected results come from `rules.mjs`, which is written separately from the
 
     $env:CARDS = 'cards.json'; npm run test:browser; $env:CARDS = ''
 
-**On GitHub:** the "Browser test" workflow plays the short game on pull requests that change the app, the function, the mock data or the packages. It plays the full game at night, if `master` changed since the last nightly run. To play the full game on any branch, open Actions > Browser test > Run workflow and choose the branch. To see the report, open the run, download `browser-test-report` under **Artifacts**, unzip it and open `index.html`. It is kept for 14 days. To skip the test, see [CONTRIBUTING.md](../CONTRIBUTING.md#the-browser-test).
+**On GitHub:** the "Browser test" workflow plays the short game on pull requests that change the app, the function, the mock data or the packages. The "Nightly browser test" workflow plays the full game at night, if `master` changed since the last nightly run. To play the full game on any branch, open Actions > Browser test > Run workflow and choose the branch. To see the report, open the run, download `browser-test-report` under **Artifacts**, unzip it and open `index.html`. It is kept for 14 days. To skip the test, see [CONTRIBUTING.md](../CONTRIBUTING.md#the-browser-test).
 
 **Not covered:** Reset Bids, a player disconnecting, and phone-sized screens. The break after round 7 and rounds without a trump are only in the full game.
 
