@@ -13,7 +13,6 @@ function game(scores: number[], rounds: Round[] = [], more: object = {}): GameWi
 		gameKey: `game${++gameID}`,
 		gameID,
 		playersOrder: null,
-		tieBreakers: true,
 		...Object.fromEntries(scores.map((score, seat) => [`totalScore${seat}`, score])),
 		rounds: rounds.map(([highestBidder, bids, won, extra]) => ({
 			highestBidder,
@@ -110,14 +109,6 @@ describe('the league winner', () => {
 
 		expect(winner(games)).toBe(1);
 	});
-
-	it('keeps the old tie-breaks when the last game finished before the new ones', () => {
-		const old = { tieBreakers: false };
-		// Everything counts equal in the old tie-breaks, so the first player wins, though player 1 was highest bidder more.
-		const games = [game([10, 20, 0, 0], [[1, [1, 5, 1, 1], [1, 4, 1, 7]]], old), game([20, 10, 0, 0], [], old)];
-
-		expect(winner(games)).toBe(0);
-	});
 });
 
 describe('games won', () => {
@@ -126,19 +117,14 @@ describe('games won', () => {
 		[0, [5, 1, 1, 1], [5, 2, 3, 3]],
 		[2, [1, 1, 5, 1], [2, 2, 4, 5]]
 	];
-	const wins = (tieBreakers?: boolean) =>
-		computePlayerGameStats([game([200, 50, 120, 200], rounds, { playersOrder: order, tieBreakers })], players);
-
 	it('follows each player to their seat, and counts one winner', () => {
-		expect(wins(true)).toEqual([
+		const stats = computePlayerGameStats([game([200, 50, 120, 200], rounds, { playersOrder: order })], players);
+
+		expect(stats).toEqual([
 			{ gameWins: 0, totalGamePoints: 120, highestBidderWins: 0 },
 			{ gameWins: 0, totalGamePoints: 50, highestBidderWins: 0 },
 			{ gameWins: 0, totalGamePoints: 200, highestBidderWins: 0 },
 			{ gameWins: 1, totalGamePoints: 200, highestBidderWins: 1 }
 		]);
-	});
-
-	it('still counts for everyone with the top score in a game from before the tie-breakers', () => {
-		expect(wins(undefined).map(({ gameWins }) => gameWins)).toEqual([0, 0, 1, 1]);
 	});
 });

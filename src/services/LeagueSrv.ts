@@ -257,7 +257,6 @@ export default class LeagueService {
 					gameID: leagueGameInfo.gameID,
 					playersOrder,
 					rounds,
-					tieBreakers: !!gameData?.tieBreakers,
 					totalScore0: Number(gameData?.totalScore0 || 0),
 					totalScore1: Number(gameData?.totalScore1 || 0),
 					totalScore2: Number(gameData?.totalScore2 || 0),

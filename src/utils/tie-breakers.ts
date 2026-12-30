@@ -6,8 +6,6 @@ const SEATS = [0, 1, 2, 3];
 
 export interface FinishedGame extends TotalScoreTypeMap {
 	rounds: IRoundData[];
-	// Set on games that finished with the tie-breakers. Older games keep the results they had.
-	tieBreakers?: boolean;
 }
 
 const isFilled = (value: unknown) => value !== undefined && value !== null && value !== '';
@@ -55,15 +53,7 @@ function getGameSteps(rounds: IRoundData[], seat: number): number[] {
 export function rankSeats(game: FinishedGame): number[] {
 	const scores = getScores(game);
 	const rounds = getCountedRounds(game.rounds);
-	const steps = SEATS.map(seat => (game.tieBreakers ? getGameSteps(rounds, seat) : []));
+	const steps = SEATS.map(seat => getGameSteps(rounds, seat));
 
 	return [...SEATS].sort((a, b) => scores[b] - scores[a] || compareSteps(steps[a], steps[b]));
-}
-
-/** One seat, or every seat with the top score in a game from before the tie-breakers. */
-export function getGameWinners(game: FinishedGame): number[] {
-	const ranked = rankSeats(game);
-	const scores = getScores(game);
-
-	return game.tieBreakers ? [ranked[0]] : ranked.filter(seat => scores[seat] === scores[ranked[0]]);
 }

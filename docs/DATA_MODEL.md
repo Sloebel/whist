@@ -51,7 +51,6 @@ The **scoring browser** is the dealer's in an online game. In a local game it is
 | `currentRound` | Starts at 1 |
 | `totalScore0` to `totalScore3` | Totals by seat |
 | `status` | `ACTIVE` or `FINISHED` |
-| `tieBreakers` | `true` when the game finished with the [tie-breakers](GAME_RULES.md#when-players-have-the-same-score). Older games don't have it, and keep their results |
 | `rounds` | 13 rounds, or more if round 13 falls. Round 1 is `rounds[0]` |
 
 ### Round

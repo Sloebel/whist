@@ -1,7 +1,7 @@
 import { IPlayer, IPlayerScoresSummary } from '../models/IPlayerModel';
 import { GameWithMeta } from '../models/IGameModel';
 import { LEAGUE_SCORE_THRESHOLD } from '../constants/scores';
-import { compareSteps, getCountedRounds, getGameWinners, isHighestBidder, madeBid, rankSeats } from './tie-breakers';
+import { compareSteps, getCountedRounds, isHighestBidder, madeBid, rankSeats } from './tie-breakers';
 
 export interface PlayerGameStats {
 	gameWins: number;
@@ -45,7 +45,7 @@ export function computePlayerGameStats(allGamesData: GameWithMeta[], leaguePlaye
 
 	for (const game of allGamesData) {
 		const scores = [game.totalScore0, game.totalScore1, game.totalScore2, game.totalScore3];
-		const winners = getGameWinners(game);
+		const [winner] = rankSeats(game);
 
 		for (let i = 0; i < leaguePlayers.length; i++) {
 			const pos = getGamePosition(game.playersOrder, leaguePlayers, i);
@@ -53,7 +53,7 @@ export function computePlayerGameStats(allGamesData: GameWithMeta[], leaguePlaye
 
 			playerStats[i].totalGamePoints += scores[pos];
 
-			if (winners.includes(pos)) {
+			if (pos === winner) {
 				playerStats[i].gameWins++;
 			}
 		}
@@ -87,7 +87,6 @@ export function resolveLeagueTie(candidates: number[], games: GameWithMeta[], pl
 
 	const getSteps = (player: number) => {
 		const { gameWins, totalGamePoints, highestBidderWins } = stats[player];
-		if (!lastGame.tieBreakers) return [gameWins, totalGamePoints, highestBidderWins];
 
 		let highestBidder = 0;
 		let made = 0;

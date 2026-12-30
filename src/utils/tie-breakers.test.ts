@@ -1,4 +1,4 @@
-import { getGameWinners, rankSeats } from './tie-breakers';
+import { rankSeats } from './tie-breakers';
 import { IRoundData } from '../models/IGameModel';
 
 const TIED = { totalScore0: 100, totalScore1: 100, totalScore2: 0, totalScore3: -50 };
@@ -14,7 +14,7 @@ const toRounds = (rounds: Round[]) =>
 		...more
 	})) as unknown as IRoundData[];
 
-const rank = (rounds: Round[], scores = TIED) => rankSeats({ ...scores, rounds: toRounds(rounds), tieBreakers: true });
+const rank = (rounds: Round[], scores = TIED) => rankSeats({ ...scores, rounds: toRounds(rounds) });
 
 describe('the game tie-breaker', () => {
 	// Seats 0 and 1 have the same score. Seat 1 wins each time, and seat 0 is better at a later step.
@@ -110,21 +110,7 @@ describe('the game tie-breaker', () => {
 
 		for (const last of [0, 1, 2, 3]) {
 			const rounds = toRounds([[last, [1, 1, 1, 1], [1, 1, 1, 1]]]);
-			expect(getGameWinners({ ...same, rounds, tieBreakers: true })).toEqual([last]);
+			expect(rankSeats({ ...same, rounds })[0]).toBe(last);
 		}
-		expect(getGameWinners({ ...same, rounds: [], tieBreakers: true })).toHaveLength(1);
-	});
-});
-
-describe('a game that finished before the tie-breakers', () => {
-	const game = { ...TIED, rounds: toRounds([[1, [1, 5, 1, 1], [1, 5, 1, 6]]]) };
-
-	it('keeps the places by seat', () => {
-		expect(rankSeats(game)).toEqual([0, 1, 2, 3]);
-	});
-
-	it('counts as won by everyone with the top score', () => {
-		expect(getGameWinners(game)).toEqual([0, 1]);
-		expect(getGameWinners({ ...game, tieBreakers: true })).toEqual([1]);
 	});
 });

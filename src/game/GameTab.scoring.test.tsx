@@ -282,22 +282,6 @@ describe.each<GameMode>(['local', 'remote'])('scoring a %s game', gameMode => {
 			await finishWith([10, 150, 20, 150]);
 
 			expect(leaguePoints()).toEqual([1, 7, 3, 10]);
-			expect(mockDatabase.get('games/game1/tieBreakers')).toBe(true);
-		});
-
-		it('keeps the places of a game that finished before the tie-breakers, when a score is fixed', async () => {
-			await act(async () => {
-				await mockDatabase.update('games/game1', {
-					status: 'FINISHED',
-					'rounds/1/highestBidder': 3,
-					...forSeats('rounds/1/bid', [2, 3, 2, 5]),
-					...forSeats('rounds/1/won', [3, 4, 3, 3])
-				});
-			});
-			await finishWith([10, 150, 20, 150]);
-
-			expect(leaguePoints()).toEqual([1, 10, 3, 7]);
-			expect(mockDatabase.get('games/game1/tieBreakers')).toBe(false);
 		});
 	});
 

@@ -91,5 +91,3 @@ The league ends when a player has 100 points or more after a game. The player wi
 6. The higher place in the league's last game.
 
 Fallen rounds don't count here either.
-
-**Older games** finished before these tie-breakers and keep their results. They don't have `tieBreakers` in the database. In those, the earlier seat got the better place, and everyone who shared the top score won the game.

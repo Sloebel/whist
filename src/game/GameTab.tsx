@@ -357,8 +357,6 @@ class GameTab extends Component<IGameTabProps, IGameTabState> {
 				const isGameFinished = row.round >= 13 && !row.fell;
 
 				if (isGameFinished) {
-					const tieBreakers = this.usesTieBreakers();
-					stateToUpdate.tieBreakers = tieBreakers;
 					stateToUpdate.status = GAME_STATUS.FINISHED;
 					this.updateGameStatus(GAME_STATUS.FINISHED);
 
@@ -372,7 +370,7 @@ class GameTab extends Component<IGameTabProps, IGameTabState> {
 					};
 					const totalScore: TotalScoreType = `totalScore${player}` as TotalScoreType;
 					scores[totalScore] = stateToUpdate[totalScore];
-					summaryToUpdate = this.calculateLeagueScores({ ...scores, rounds: newData, tieBreakers }, summaryToUpdate);
+					summaryToUpdate = this.calculateLeagueScores({ ...scores, rounds: newData }, summaryToUpdate);
 				}
 
 				const summaryPromise = this.gameSummaryRef?.update(this.mapToPlayersObj(summaryToUpdate));
@@ -467,12 +465,6 @@ class GameTab extends Component<IGameTabProps, IGameTabState> {
 			round[`aggregateScore${player}`] = aggregateScore;
 			stateToUpdate[`totalScore${player}`] = round[`aggregateScore${player}`];
 		}
-	};
-
-	// A game that finished before the tie-breakers keeps its old places when a score in it is fixed.
-	private usesTieBreakers = () => {
-		const { status, tieBreakers } = this.state.gameData;
-		return status !== GAME_STATUS.FINISHED || !!tieBreakers;
 	};
 
 	private calculateLeagueScores = (game: FinishedGame, summaryToUpdate: IGamePlayersSummary): IGamePlayersSummary => {
@@ -988,8 +980,6 @@ class GameTab extends Component<IGameTabProps, IGameTabState> {
 			const isGameFinished = newRound.round >= 13 && !newRound.fell;
 
 			if (isGameFinished) {
-				const tieBreakers = this.usesTieBreakers();
-				gameToUpdate.tieBreakers = tieBreakers;
 				gameToUpdate.status = GAME_STATUS.FINISHED;
 				this.updateGameStatus(GAME_STATUS.FINISHED);
 
@@ -997,7 +987,7 @@ class GameTab extends Component<IGameTabProps, IGameTabState> {
 				const { totalScore0, totalScore1, totalScore2, totalScore3 } = gameToUpdate;
 				const scores = { totalScore0, totalScore1, totalScore2, totalScore3 };
 
-				summaryToUpdate = this.calculateLeagueScores({ ...scores, rounds: allRounds, tieBreakers }, summaryToUpdate);
+				summaryToUpdate = this.calculateLeagueScores({ ...scores, rounds: allRounds }, summaryToUpdate);
 			}
 
 			const summaryPromise = this.gameSummaryRef?.update(this.mapToPlayersObj(summaryToUpdate));
