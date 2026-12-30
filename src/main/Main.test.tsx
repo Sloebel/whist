@@ -6,12 +6,12 @@ import { FakeDatabase } from '../test-utils/fake-database';
 
 const mockDatabase = new FakeDatabase();
 
-jest.mock('../firebase', () => ({
+vi.mock('../firebase', () => ({
 	fire: { auth: () => ({ currentUser: { uid: 'ace' } }), database: () => ({ ref: mockDatabase.ref }) },
 	auth: {}
 }));
-jest.mock('../authentication/withAuthorization', () => () => (component: unknown) => component);
-jest.mock('./MainMenu', () => () => null);
+vi.mock('../authentication/withAuthorization', () => ({ default: () => (component: unknown) => component }));
+vi.mock('./MainMenu', () => ({ default: () => null }));
 
 interface IGame {
 	key: string;
