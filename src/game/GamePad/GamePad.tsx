@@ -110,6 +110,17 @@ class GamePad extends Component<GamePadProps, GamePadState> {
 		this.handleReorderPlayersAfterClose = this.handleReorderPlayersAfterClose.bind(this);
 	}
 
+	componentDidMount() {
+		window.addEventListener('resize', this.handleResize);
+	}
+
+	componentWillUnmount() {
+		window.removeEventListener('resize', this.handleResize);
+	}
+
+	/** The thrown cards are placed by measuring the table, so they must follow when the screen changes */
+	handleResize = () => this.forceUpdate();
+
 	componentDidUpdate(prevProps: GamePadProps) {
 		if (this.props.gameMode === 'remote') {
 			const { devicePlayerIndex, ownCardsState } = this.props;
@@ -527,7 +538,7 @@ class GamePad extends Component<GamePadProps, GamePadState> {
 				buttonStyle="solid"
 				className={`game-pad-container ${fell ? 'round-fell' : ''} ${devicePlayerPassed ? 'own-passed' : ''} ${
 					showNumbersPad ? 'with-numbers-pad' : ''
-				} ${isRemote ? '' : 'round-table'}`}
+				} round-table`}
 				onChange={this.setSelectedPlayer}
 				value={selectedPlayer}
 			>
@@ -544,10 +555,11 @@ class GamePad extends Component<GamePadProps, GamePadState> {
 							<div className="segment">
 								Bids:{' '}
 								<Css type={CSS_TRANSITIONS.FADE_IN}>
-									{!isAllBids ? `${segment && 13 + (segment as number)}` : segment}
+									{inputMode === INPUT_MODE.WON ? segment : this.getTotalBids(currentRoundData)}
 								</Css>
 								<TwoWayArrow
 									direction={
+										inputMode === INPUT_MODE.WON &&
 										isAllBids &&
 										(Number(segment) > 0 ? TWO_WAY_ARROW_DIRECTION.TOP : TWO_WAY_ARROW_DIRECTION.BOTTOM)
 									}
@@ -1121,14 +1133,18 @@ class GamePad extends Component<GamePadProps, GamePadState> {
 			.fill(1)
 			.every((_, i) => typeof roundData[`bid${i}`] === 'number');
 
+	getTotalBids(roundData: IRoundData): number {
+		return [0, 1, 2, 3].reduce((total, i) => total + Number(roundData[`bid${i}`] || 0), 0);
+	}
+
 	getBidsText(roundData: IRoundData): string {
-		const segment = Number(roundData.segment);
+		const total = this.getTotalBids(roundData);
 
 		if (this.isAllBids(roundData)) {
-			return `${Math.abs(segment)} ${segment > 0 ? 'over' : 'under'}`;
+			return `${Math.abs(total - 13)} ${total > 13 ? 'over' : 'under'}`;
 		}
 
-		return `Bids: ${typeof roundData.segment === 'number' ? 13 + segment : 0}`;
+		return `Bids: ${total}`;
 	}
 
 	getTrumpForModal(): string {

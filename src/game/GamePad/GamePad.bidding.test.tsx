@@ -20,10 +20,11 @@ interface Options {
 	device?: number;
 	fluid?: boolean;
 	data?: Partial<IRoundData>;
+	cards?: string[];
 }
 
 // Shows the pad for one round and keeps the changes, as the database would.
-function showPad(gameMode: GameMode, { round = 1, device = 0, fluid, data }: Options = {}) {
+function showPad(gameMode: GameMode, { round = 1, device = 0, fluid, data, cards = [] }: Options = {}) {
 	const Game = () => {
 		const [rounds, setRounds] = useState(() =>
 			[...Array(13)].map((_, i) => ({ ...createEmptyRound(i + 1, gameMode), ...(i + 1 === round ? data : {}) }))
@@ -33,7 +34,7 @@ function showPad(gameMode: GameMode, { round = 1, device = 0, fluid, data }: Opt
 		return (
 			<GamePad
 				gameMode={gameMode}
-				ownCardsState={gameMode === 'remote' ? [] : undefined}
+				ownCardsState={gameMode === 'remote' ? cards : undefined}
 				currentRound={round}
 				allRounds={rounds}
 				players={PLAYERS}
@@ -190,6 +191,43 @@ describe('the middle of the table in a local game', () => {
 	])('sums up the bids: %s', (_, data, text) => {
 		showPad('local', { data: data as Partial<IRoundData> });
 		expect(bidsText()).toBe(text);
+	});
+});
+
+describe('the table in an online game', () => {
+	const bidsText = () => document.querySelector('.segment')?.textContent;
+
+	it('adds up the bids while bidding', () => {
+		showPad('remote', { data: { bid0: 6, bid1: 2, highestBidder: 0, trump: 'NT' } });
+		expect(bidsText()).toBe('Bids: 8');
+	});
+
+	it('shows the difference from 13 in the play', () => {
+		const data = { bid0: 6, bid1: 2, bid2: 0, bid3: 4, segment: -1, inputMode: INPUT_MODE.WON };
+		showPad('remote', { data });
+		expect(bidsText()).toBe('Bids: -1');
+	});
+
+	it('moves the thrown cards with the table when the screen changes', () => {
+		let tableTop = 100;
+		const offsetTop = jest.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(() => tableTop);
+		// The card is clicked inside its positioned parent, which the test browser does not know.
+		const parent = jest.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockImplementation(() => document.body);
+		showPad('remote', {
+			cards: ['14-S'],
+			data: { bid0: 6, bid1: 2, bid2: 0, bid3: 4, segment: -1, highestBidder: 0, trump: 'NT' }
+		});
+		const cardTop = () => parseFloat((document.querySelector('.thrown-card') as HTMLElement).style.top);
+		fireEvent.click(screen.getByRole('switch'));
+		fireEvent.click(document.querySelector('.play-card') as HTMLElement);
+		fireEvent.click(document.querySelector('.play-card') as HTMLElement);
+		const before = cardTop();
+
+		tableTop = 60;
+		fireEvent(window, new Event('resize'));
+		expect(cardTop()).toBe(before - 40);
+		offsetTop.mockRestore();
+		parent.mockRestore();
 	});
 });
 
