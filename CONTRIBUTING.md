@@ -64,7 +64,7 @@ Commits inside a branch can be informal, since the squash replaces them.
 
 ### The browser test
 
-If a pull request changes the app, the function, the mock data or the packages, GitHub also plays a short game in Chrome. This takes about 5 minutes, and isn't required for merging. A full game is played on `master` every night. The run's page has the report, with pictures, under **Artifacts**. See [browser-test/README.md](browser-test/README.md).
+If a pull request changes the app, the function, the mock data or the packages, GitHub also plays a short game in Chrome. This takes about 5 minutes, and isn't required for merging. A full game is played at night if `master` changed. The run's page has the report, with pictures, under **Artifacts**. See [browser-test/README.md](browser-test/README.md).
 
 **To skip it,** put `[skip-browser-test]` at the end of the PR title:
 
