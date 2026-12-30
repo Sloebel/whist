@@ -9,10 +9,14 @@ const copy = (value: unknown) => (value === undefined ? null : JSON.parse(JSON.s
 export class FakeDatabase {
 	private data: any = {};
 	private listeners: Listener[] = [];
+	private lastKey = 0;
+	// Refuses an update, like the database rules. A test can replace it.
+	isAllowed = (_path: string) => true;
 
 	reset(data: object) {
 		this.data = copy(data);
 		this.listeners = [];
+		this.isAllowed = () => true;
 	}
 
 	get(path: string) {
@@ -21,6 +25,9 @@ export class FakeDatabase {
 
 	update(path: string, values: { [path: string]: unknown }) {
 		const changed = Object.keys(values).map(key => split(`${path}/${key}`));
+
+		if (!changed.every(keys => this.isAllowed(keys.join('/')))) return Promise.reject(new Error('PERMISSION_DENIED'));
+
 		changed.forEach((keys, i) => this.write(keys, copy(Object.values(values)[i])));
 
 		const isInside = (a: string[], b: string[]) => b.every((key, i) => a[i] === key);
@@ -46,7 +53,9 @@ export class FakeDatabase {
 
 		return {
 			child: (child: string) => this.ref(`${path}/${child}`),
-			on: (_event: string, callback: Listener['callback']) => {
+			key: split(path).pop(),
+			on: (event: string, listener: Listener['callback']) => {
+				const callback = event === 'value' ? listener : this.childListener(event, listener);
 				this.listeners.push({ path: split(path), read, callback });
 				callback(read());
 				return callback;
@@ -58,13 +67,36 @@ export class FakeDatabase {
 			off: () => {
 				this.listeners = this.listeners.filter(listener => listener.path.join('/') !== split(path).join('/'));
 			},
-			update: (values: { [path: string]: unknown }) => this.update(path, values),
+			update: (values: { [path: string]: unknown }, onComplete?: (error: Error | null) => void) => {
+				const result = this.update(path, values);
+				if (!onComplete) return result;
+				return result.then(() => onComplete(null), onComplete);
+			},
+			set: (value: unknown) => this.update('', { [path]: value }),
+			remove: () => this.update('', { [path]: null }),
+			push: () => ({ key: `new${++this.lastKey}` }),
+			onDisconnect: () => ({ remove: () => Promise.resolve(), cancel: () => Promise.resolve() }),
 			orderByChild: (child: string) => ({
 				equalTo: (expected: unknown) => onlyKeys((_key, item) => item?.[child] === expected)
 			}),
 			orderByKey: () => ({ endAt: (last: string) => onlyKeys(key => key <= last) })
 		};
 	};
+
+	// Calls the listener once for every child that was added, or that changed.
+	private childListener(event: string, listener: Listener['callback']): Listener['callback'] {
+		let before: any = {};
+
+		return snapshot => {
+			const now = (snapshot as any).val() || {};
+			const isNew = (key: string) => !(key in before);
+			const isChanged = (key: string) => !isNew(key) && JSON.stringify(now[key]) !== JSON.stringify(before[key]);
+			const keys = Object.keys(now).filter(event === 'child_added' ? isNew : isChanged);
+
+			before = now;
+			keys.forEach(key => listener({ val: () => now[key] }));
+		};
+	}
 
 	private write(keys: string[], value: unknown) {
 		const last = keys[keys.length - 1];

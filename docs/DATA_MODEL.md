@@ -32,7 +32,7 @@ The **scoring browser** is the dealer's in an online game. In a local game it is
 | `active` | `true` until there is a winner |
 | `winner` | `{ key, nickname }`, once the league ends |
 | `isDemo` | `true` for a demo league |
-| `blockedBy` | The user id of a player who is starting a game, so two people don't start one at the same time. A local game clears it when it starts. An online game leaves it set |
+| `blockedBy` | The user id of a player who is starting a game, so two people don't start one at the same time. Only that player can clear it. It's cleared when the game is saved, or when the player leaves without starting one |
 
 ## League game
 
