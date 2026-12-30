@@ -13,6 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The rule for master requires a check with this name.
   check:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -33,6 +34,7 @@ jobs:
 
   # Stops a pull request that adds a package with a known serious vulnerability.
   dependencies:
+    name: Known security problems in packages
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 5

@@ -1,3 +1,4 @@
+import { getDatabase } from 'firebase-admin/database';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
 import { canClaimRemainingCards } from './claim-utils';
@@ -46,7 +47,7 @@ export const validateClaim = onCall({ cors: true }, async request => {
 		throw new HttpsError('invalid-argument', 'Missing or invalid fields.');
 	}
 
-	const db = admin.database();
+	const db = getDatabase(admin.getApp());
 	const read = async (path: string) => (await db.ref(path).once('value')).val();
 
 	const leagueGame = await read(`leagueGames/_${leagueID}/${gameKey}`);

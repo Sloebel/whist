@@ -1,4 +1,5 @@
 import React, { Component } from 'react';
+import type firebase from 'firebase/compat/app';
 import { fire } from '../firebase';
 import { Row, Col, Tooltip as AntTooltip, Spin } from 'antd';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
@@ -648,7 +649,7 @@ export default class LeagueSummary extends Component<LeagueSummaryProps, LeagueS
 	calculateRate = (games: IPlayerScoresSummary[], prop: string) =>
 		this.toPercentage(this.preCalculateRate(games, prop));
 
-	toPercentage = ({ wins, total }: ISuccessRate) => Number.parseFloat(String((wins / total) * 100)).toFixed(0);
+	toPercentage = ({ wins, total }: ISuccessRate) => (total > 0 ? ((wins / total) * 100).toFixed(0) : '0');
 
 	preCalculateRate = (games: IPlayerScoresSummary[], prop: string): ISuccessRate =>
 		games.reduce(
