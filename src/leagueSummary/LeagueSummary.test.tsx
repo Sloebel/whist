@@ -32,7 +32,7 @@ const mockData: Record<string, unknown> = {
 	'games/game1': { rounds: [] }
 };
 
-jest.mock('../firebase', () => {
+vi.mock('../firebase', () => {
 	const ref = (path = ''): any => {
 		const snapshot = { val: () => mockData[path] ?? null };
 		const query: any = {

@@ -36,11 +36,9 @@ import {
 } from '../../models/IGameModel';
 import PassTag from './Pass/PassTag';
 import PassButton from './Pass/PassButton';
+import playerTurn from '../../assets/sounds/playerTurn.mp3';
 
 import './GamePad.scss';
-
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const playerTurn = require('../../assets/sounds/playerTurn.mp3');
 
 const confirm = Modal.confirm;
 message.config({

@@ -28,7 +28,7 @@ function startReal() {
 	}
 
 	console.log("\nREAL DATA. Everything you change here changes your friends' games.\n");
-	run(process.execPath, [require.resolve('react-app-rewired/bin/index.js'), 'start'], {
+	run(process.execPath, [path.join(root, 'node_modules/vite/bin/vite.js')], {
 		env: { ...process.env, REACT_APP_DATA_MODE: 'real' }
 	});
 }

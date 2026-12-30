@@ -9,7 +9,7 @@ import "./index.scss";
 
 const root = createRoot(document.getElementById("root")!);
 root.render(
-  <Router basename={process.env.PUBLIC_URL}>
+  <Router basename={import.meta.env.BASE_URL}>
     <App />
   </Router>
 );

@@ -7,8 +7,8 @@ import { GameMode, IRoundData } from '../../models/IGameModel';
 
 // Describes how bidding works today.
 
-jest.mock('../../firebase', () => ({ fire: {} }));
-jest.mock('../../dialogs/Dialog', () => () => null);
+vi.mock('../../firebase', () => ({ fire: {} }));
+vi.mock('../../dialogs/Dialog', () => ({ default: () => null }));
 
 const PLAYERS = ['Ace', 'Bluff', 'Clover', 'Dealer'].map((playerName, index) => ({ playerName, index }));
 
@@ -55,22 +55,22 @@ const bid = (seat: number, number: number) => {
 	choosePlayer(seat);
 	fireEvent.click(button(number));
 };
-const wait = (ms: number) => act(() => void jest.advanceTimersByTime(ms));
+const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
 const bids = () => [saved.bid0, saved.bid1, saved.bid2, saved.bid3];
 
 let warnings: string[];
 
 beforeEach(() => {
-	jest.useFakeTimers();
+	vi.useFakeTimers();
 	warnings = [];
-	jest.spyOn(message, 'warning').mockImplementation(((text: string) => void warnings.push(text)) as any);
+	vi.spyOn(message, 'warning').mockImplementation(((text: string) => void warnings.push(text)) as any);
 	// Ant Design's grid needs it, and the test browser doesn't have it.
 	window.matchMedia = () => ({ matches: false, addListener: () => undefined, removeListener: () => undefined } as any);
 	window.HTMLMediaElement.prototype.play = () => Promise.resolve();
 });
 
 afterEach(() => {
-	jest.useRealTimers();
+	vi.useRealTimers();
 });
 
 describe('bidding in a local game', () => {

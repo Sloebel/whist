@@ -38,7 +38,7 @@ seed().then(
 		PLAYERS.forEach(({ email }) => console.log(`  ${email}`));
 		console.log('Each browser tab keeps its own player, so four tabs can play a full game.\n');
 
-		const app = spawn(process.execPath, [require.resolve('react-app-rewired/bin/index.js'), 'start'], {
+		const app = spawn(process.execPath, [path.join(root, 'node_modules/vite/bin/vite.js')], {
 			cwd: root,
 			stdio: 'inherit',
 			env: { ...process.env, REACT_APP_DATA_MODE: 'mock' }

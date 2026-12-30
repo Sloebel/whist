@@ -15,7 +15,8 @@ on:
       - package-lock.json
       - .npmrc
       - .nvmrc
-      - config-overrides.js
+      - index.html
+      - vite.config.mts
       - tsconfig.json
       - firebase.mock.json
       - .github/workflows/browser-test.yml

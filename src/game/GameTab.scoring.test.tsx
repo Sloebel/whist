@@ -12,14 +12,16 @@ import { GameMode, IRoundData } from '../models/IGameModel';
 const mockDatabase = new FakeDatabase();
 const mockView: { props?: any } = {};
 
-jest.mock('../firebase', () => ({
+vi.mock('../firebase', () => ({
 	fire: { auth: () => ({ currentUser: { uid: 'ace' } }), database: () => ({ ref: mockDatabase.ref }) }
 }));
-jest.mock('./GameMobileView', () => (props: object) => {
-	mockView.props = props;
-	return null;
-});
-jest.mock('./MidGameBreakModal/MidGameBreakModal', () => () => null);
+vi.mock('./GameMobileView', () => ({
+	default: (props: object) => {
+		mockView.props = props;
+		return null;
+	}
+}));
+vi.mock('./MidGameBreakModal/MidGameBreakModal', () => ({ default: () => null }));
 
 const SEATS = [0, 1, 2, 3];
 const PLAYERS = ['ace', 'bluff', 'clover', 'dealer'].map(key => ({ key, nickname: key }));
