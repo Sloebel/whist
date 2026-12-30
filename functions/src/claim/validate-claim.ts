@@ -1,17 +1,13 @@
 import { getDatabase } from 'firebase-admin/database';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from 'firebase-admin';
+import { applyClaimResult, getLastFinishedHand, RoundData } from './claim-approval';
 import { canClaimRemainingCards } from './claim-utils';
 
 interface ValidateClaimData {
 	leagueID: string | number;
 	gameKey: string;
 	round: number;
-}
-
-interface HandState {
-	status?: string;
-	handWinner?: number;
 }
 
 const PLAYERS_COUNT = 4;
@@ -22,12 +18,6 @@ const LAST_CLAIM_HAND = 11;
 // The database returns lists as arrays, or as objects when items are missing.
 const toCards = (raw: unknown): string[] =>
 	Object.values(raw || {}).filter((card): card is string => typeof card === 'string');
-
-const getLastFinishedHand = (handsState: { [hand: string]: HandState | null } | null) =>
-	Object.entries(handsState || {})
-		.filter(([, hand]) => hand?.status === 'FINISHED')
-		.map(([key, hand]) => ({ number: Number(key), winner: hand?.handWinner }))
-		.sort((a, b) => b.number - a.number)[0];
 
 export const validateClaim = onCall({ cors: true }, async request => {
 	if (!request.auth) {
@@ -71,7 +61,7 @@ export const validateClaim = onCall({ cors: true }, async request => {
 		read(`cardsByGame/${gameKey}/round${round}/cardsState`)
 	]);
 
-	const lastHand = getLastFinishedHand(roundData?.handsState);
+	const lastHand = getLastFinishedHand(roundData || {});
 
 	if (
 		currentRound !== round ||
@@ -92,11 +82,16 @@ export const validateClaim = onCall({ cors: true }, async request => {
 		cardsByPlayer.every(cards => cards.length > 0) &&
 		canClaimRemainingCards(cardsByPlayer[claimingPlayer] || [], { ...cardsByPlayer }, claimingPlayer, roundData.trump);
 
-	if (isValid) {
-		await db.ref(roundPath).update({ claimApproved: { player: claimingPlayer } });
-	} else if (roundData.claimApproved) {
-		await db.ref(`${roundPath}/claimApproved`).remove();
+	if (!isValid && !roundData.claimApproved) {
+		return { claimApproved: false };
 	}
 
-	return { claimApproved: isValid };
+	// Players can throw a card while this runs. A transaction runs again if the round changed,
+	// so an approval is never saved once the next trick has started.
+	const { committed } = await db.ref(roundPath).transaction((latest: RoundData | null) =>
+		// The first call can get null before the real value arrives. Returning it asks for the real one.
+		latest === null ? null : applyClaimResult(latest, lastHand.number, isValid ? { player: claimingPlayer } : null)
+	);
+
+	return { claimApproved: isValid && committed };
 });

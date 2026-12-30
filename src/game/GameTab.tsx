@@ -7,11 +7,12 @@ import { TableOutlined, BorderOuterOutlined } from '@ant-design/icons';
 import {
 	getDevicePlayerIndex,
 	dealCards,
-	nextPlayerIndex,
 	getTotalWonBid,
 	calcIfRoundFell,
 	getTotalRemoteWonBid,
-	calculateHandWinner
+	calculateHandWinner,
+	getCardThrownUpdate,
+	getClaimCompletedUpdate
 } from '../utils/game-utils';
 import { FinishedGame, rankSeats } from '../utils/tie-breakers';
 import './GameTab.scss';
@@ -407,20 +408,13 @@ class GameTab extends Component<IGameTabProps, IGameTabState> {
 
 	private handleCardThrown = (card: string, player: number, currentRound: number, currentHand: number) => {
 		const roundData = this.getRoundData(currentRound);
-		const thrownCards = (roundData && roundData.handsState && roundData.handsState[currentHand].thrownCards) || [];
-		const newThrownCards = [...thrownCards, { player, card }];
-
 		const {
 			gameData: { ownCardsState }
 		} = this.state;
 
 		this.gameRef
-			?.child(`rounds/${currentRound - 1}/handsState/${currentHand}`)
-			.update({
-				status: 'ACTIVE',
-				turnOf: newThrownCards.length !== 4 ? nextPlayerIndex(player) : null,
-				thrownCards: newThrownCards
-			})
+			?.child(`rounds/${currentRound - 1}`)
+			.update(getCardThrownUpdate(roundData, card, player, currentHand))
 			.then(() => this.updateOwnCardState(card, currentRound, ownCardsState));
 	};
 
@@ -885,27 +879,9 @@ class GameTab extends Component<IGameTabProps, IGameTabState> {
 
 		if (!claimApproved || !revealedCards) return;
 
-		const claimingPlayer = claimApproved.player;
-		const numberOfRemainingCards = (revealedCards[claimingPlayer] || []).length;
-		const currentWon = roundData[`won${claimingPlayer}`];
-		const wonSoFar = typeof currentWon === 'number' ? currentWon : 0;
-		const claimedFromHand = roundData.currentHand as number;
-
-		const filledHandsState = { ...roundData.handsState };
-
-		for (let h = claimedFromHand; h <= 13; h++) {
-			filledHandsState[h] = {
-				status: GAME_STATUS.FINISHED,
-				handWinner: claimingPlayer,
-				thrownCards: []
-			};
-		}
-
-		this.gameRef?.child(`rounds/${roundData.round - 1}`).update({
-			[`won${claimingPlayer}`]: wonSoFar + numberOfRemainingCards,
-			currentHand: 13,
-			handsState: filledHandsState
-		});
+		this.gameRef
+			?.child(`rounds/${roundData.round - 1}`)
+			.update(getClaimCompletedUpdate(roundData, claimApproved.player));
 	}
 
 	private goToNextHand(roundData: IRoundData, winner: IThrownCard) {
