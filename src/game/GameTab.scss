@@ -242,6 +242,10 @@
 
 	&.view-table {
 		background: var(--page);
+
+		.round-navigation .ant-btn:not([disabled]) {
+			color: var(--page-link) !important;
+		}
 	}
 
 	&.view-panel .round-navigation .ant-btn {
