@@ -3,7 +3,7 @@ export interface ITheme {
 	name: string;
 	/**
 	 * File in public/ with the colours of the welcome screen of the installed app.
-	 * All files need the same `id`, and public/index.html picks the file when the app opens.
+	 * All files need the same `id`, and index.html picks the file when the app opens.
 	 */
 	manifest: string;
 }
@@ -35,7 +35,7 @@ const applyTheme = (id: string) => {
 	// the phone reads the welcome screen from here when the app is installed
 	const manifest = THEMES.find(theme => theme.id === id)?.manifest;
 	if (manifest) {
-		document.querySelector('link[rel="manifest"]')?.setAttribute('href', `${process.env.PUBLIC_URL}/${manifest}`);
+		document.querySelector('link[rel="manifest"]')?.setAttribute('href', `${import.meta.env.BASE_URL}${manifest}`);
 	}
 };
 

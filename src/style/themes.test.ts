@@ -29,7 +29,7 @@ describe('the welcome screen of the installed app', () => {
 	});
 
 	it.each([...THEMES, { ...THEMES[0], id: 'removed-theme' }])('is picked by the page itself for $id', ({ id, manifest }) => {
-		const [, script] = /<script>([^]*?)<\/script>/.exec(read('public/index.html'))!;
+		const [, script] = /<script>([^]*?)<\/script>/.exec(read('index.html'))!;
 		localStorage.setItem('theme', id);
 		// eslint-disable-next-line no-new-func
 		new Function(script)();
