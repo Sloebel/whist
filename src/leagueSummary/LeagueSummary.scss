@@ -1,6 +1,11 @@
 .game-summery {
 	padding: 0 5px;
 
+	h3,
+	h4 {
+		color: var(--on-page);
+	}
+
 	.desktop-mode-no-frame & {
 		display: flex;
 		flex-direction: column;
@@ -19,11 +24,10 @@
 		margin-top: 24px;
 		padding: 32px 16px;
 		text-align: center;
-		color: var(--muted);
+		color: var(--on-page);
 
 		.empty-icon {
 			font-size: 36px;
-			color: var(--primary);
 			margin-bottom: 12px;
 		}
 
@@ -155,7 +159,7 @@
 		.records-empty {
 			text-align: center;
 			padding: 32px 16px;
-			color: var(--muted);
+			color: var(--on-page);
 			font-size: 14px;
 			font-style: italic;
 		}
@@ -168,6 +172,12 @@
 		h3 {
 			text-align: center;
 			margin-bottom: 12px;
+		}
+
+		/* The player lines need a light background */
+		.recharts-responsive-container {
+			background: #fff;
+			border-radius: 8px;
 		}
 	}
 }
