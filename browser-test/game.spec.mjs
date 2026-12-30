@@ -1,6 +1,7 @@
-// Plays one full online game on mock data, with a separate browser session per player, and checks everything on the way.
+// Plays online games on mock data, with a separate browser session per player, and checks everything on the way.
+import { readFileSync, writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { SUIT, leaguePoints, plan, rank, roundScore, suit, trickWinner } from './rules.mjs';
+import { chooseCard, leaguePoints, nextBid, openingBid, plan, roundScore, suit, trickWinner } from './rules.mjs';
 
 const APP = 'http://localhost:3000/whist';
 const DATABASE = 'http://127.0.0.1:9000';
@@ -13,7 +14,7 @@ const STUCK_AFTER = 30 * 1000;
 const CORNER = { x: 12, y: 20 };
 
 const started = Date.now();
-const stats = { rounds: 0, tricks: 0, cards: 0, claims: 0, fell: 0 };
+let stats;
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const log = (...parts) => console.log(`[${String(Math.round((Date.now() - started) / 1000)).padStart(4)}s]`, ...parts);
@@ -30,6 +31,15 @@ const sameCards = (a, b) => [...a].sort().join() === [...b].sort().join();
 async function read(path) {
 	const response = await fetch(`${DATABASE}/${path}.json?ns=demo-whist`, { headers: { Authorization: 'Bearer owner' } });
 	return response.json();
+}
+
+async function write(path, value, method = 'PUT') {
+	const response = await fetch(`${DATABASE}/${path}.json?ns=demo-whist`, {
+		method,
+		headers: { Authorization: 'Bearer owner' },
+		body: JSON.stringify(value)
+	});
+	if (!response.ok) throw new Error(`could not write ${path}: ${response.status}`);
 }
 
 async function readUntil(path, test, what, ms = 8000) {
@@ -130,7 +140,9 @@ async function startGame(pages) {
 	return { key, players: games[key].playersOrder };
 }
 
-async function play(pages, testInfo) {
+// `fixed.cards` has the cards of each round by seat, instead of the ones the app dealt.
+// `fixed.played` has the results of rounds that are filled in after round 1 instead of played.
+async function play(pages, testInfo, fixed = {}) {
 	const { key, players } = await startGame(pages);
 	const names = players.map(player => player.nickname);
 	const pageOf = uid => pages[USERS.indexOf(uid.replace('mock-', ''))];
@@ -138,6 +150,7 @@ async function play(pages, testInfo) {
 	const dealer = pageOf(await read(`games/${key}/dealer`));
 	const expected = { totals: [0, 0, 0, 0], factors: {} };
 	const plans = {};
+	const cards = {};
 	const done = new Set();
 	const tried = { outOfTurn: false, wrongSuit: 0, picture: false };
 	log(`game started, seats: ${names.join(', ')}`);
@@ -146,10 +159,24 @@ async function play(pages, testInfo) {
 		testInfo.attach(name, { body: await page.screenshot({ type: 'jpeg', quality: 70 }), contentType: 'image/jpeg' });
 	const roundPath = number => `games/${key}/rounds/${number - 1}`;
 
+	const readHands = () => Promise.all(seats.map(async page => (await readHand(page)).map(({ card }) => card)));
+
 	async function checkDeal(number) {
+		const path = `cardsByGame/${key}/round${number}/cardsState`;
 		await Promise.all(pages.map(page => expect(cardsOf(page)).toHaveCount(13)));
-		const hands = await Promise.all(seats.map(async page => (await readHand(page)).map(({ card }) => card)));
-		const saved = await read(`cardsByGame/${key}/round${number}/cardsState`);
+
+		const wanted = fixed.cards?.[number];
+		if (wanted) {
+			const dealt = await readHands();
+			check(new Set(dealt.flat()).size === 52, `round ${number}: the app did not deal 52 different cards`);
+			await write(path, Object.fromEntries(SEATS.map(seat => [players[seat].key, wanted[seat]])));
+			await expect(async () => expect(await readHands()).toEqual(wanted)).toPass({ timeout: 10000 });
+		}
+
+		const hands = await readHands();
+		const saved = await read(path);
+		cards[number] = hands;
+		log(`round ${number} cards: ${hands.map((hand, seat) => `${names[seat]} ${hand.join(' ')}`).join(' | ')}`);
 
 		check(new Set(hands.flat()).size === 52, `round ${number}: not 52 different cards`);
 		SEATS.forEach(seat =>
@@ -159,12 +186,7 @@ async function play(pages, testInfo) {
 	}
 
 	async function bidForTrump(number) {
-		const tricksWith = seat => plans[number][seat].tricks(plans[number][seat].trump);
-		const [first, second] = [...SEATS].sort((a, b) => tricksWith(b) - tricksWith(a));
-		// Some rounds have no trump, and some have a lower bid first.
-		const trump = number % 5 === 0 ? 'NT' : plans[number][first].trump;
-		const outbids = number % 4 === 2;
-		const bid = Math.min(9, Math.max(outbids ? 6 : 5, plans[number][first].tricks(trump)));
+		const { first, second, trump, outbids, bid } = openingBid(number, plans[number]);
 
 		const saved = (seat, test) =>
 			readUntil(`${roundPath(number)}/trumpBidding`, value => value?.[seat] && test(value[seat]), `${names[seat]}'s trump bid`);
@@ -198,12 +220,12 @@ async function play(pages, testInfo) {
 	async function bidNext(number, round) {
 		const seat = round.currentBidder;
 		const others = sum(SEATS.map(other => round[`bid${other}`]).filter(isNumber));
-		let bid = Math.min(4, plans[number][seat].tricks(round.trump));
+		const { bid, blocked } = nextBid(seat, round.highestBidder, others, round.trump, plans[number]);
 
-		if ((seat + 1) % 4 === round.highestBidder && others + bid === 13) {
-			const blocked = expect(byText(seats[seat], '.dial-pad button', bid)).toBeDisabled({ timeout: 5000 });
-			check(await blocked.then(() => true, () => false), `round ${number}: the last player can make the bids add up to 13`);
-			bid += bid > 0 ? -1 : 1;
+		if (blocked !== null) {
+			const disabled = expect(byText(seats[seat], '.dial-pad button', blocked)).toBeDisabled({ timeout: 5000 });
+			check(await disabled.then(() => true, () => false), `round ${number}: the last player can make the bids add up to 13`);
+			stats.blocked++;
 		}
 		await byText(seats[seat], '.dial-pad button', bid).click();
 		await readUntil(`${roundPath(number)}/bid${seat}`, isNumber, `${names[seat]}'s bid`);
@@ -241,7 +263,6 @@ async function play(pages, testInfo) {
 
 		const lead = thrown[0] && suit(thrown[0].card);
 		const sameSuit = hand.filter(({ card }) => suit(card) === lead);
-		const allowed = sameSuit.length ? sameSuit : hand;
 		const picked = each => each.locator('.play-card.pre-selected').count();
 
 		if (!tried.outOfTurn && !thrown.length) {
@@ -260,9 +281,8 @@ async function play(pages, testInfo) {
 			check(!(await picked(page)), 'a player can pick a card without following suit');
 		}
 
-		const isTrump = card => suit(card) === SUIT[round.trump];
-		const byStrength = allowed.map(({ card }) => card).sort((a, b) => isTrump(a) - isTrump(b) || rank(a) - rank(b));
-		const card = round[`won${seat}`] < round[`bid${seat}`] ? byStrength.at(-1) : byStrength[0];
+		const needsMore = round[`won${seat}`] < round[`bid${seat}`];
+		const card = chooseCard(hand.map(each => each.card), lead, round.trump, needsMore);
 
 		// The first tap picks the card and the second one throws it.
 		const chosen = cardOf(page, card);
@@ -285,9 +305,8 @@ async function play(pages, testInfo) {
 		}
 	}
 
-	function checkRound(number, round) {
-		const bids = SEATS.map(seat => round[`bid${seat}`]);
-		const won = SEATS.map(seat => round[`won${seat}`]);
+	// Works out a round's scores, and moves the expected totals and factors on.
+	function score(number, bids, won) {
 		const fell = SEATS.every(seat => bids[seat] !== won[seat]);
 		const factor = expected.factors[number] || 1;
 		const scores = SEATS.map(seat => roundScore(bids[seat], won[seat], sum(bids), factor));
@@ -295,11 +314,19 @@ async function play(pages, testInfo) {
 		const running = SEATS.map(seat => expected.totals[seat] + scores[seat]);
 
 		if (fell) {
-			stats.fell++;
 			expected.factors[number + 1] = number < 12 ? factor * 2 : factor;
 		} else {
 			expected.totals = running;
 		}
+
+		return { fell, factor, scores, running };
+	}
+
+	function checkRound(number, round) {
+		const bids = SEATS.map(seat => round[`bid${seat}`]);
+		const won = SEATS.map(seat => round[`won${seat}`]);
+		const { fell, factor, scores, running } = score(number, bids, won);
+		if (fell) stats.fell++;
 
 		check(sum(won) === 13, `round ${number}: the tricks are ${won}`);
 		check(sum(bids) !== 13, `round ${number}: the bids add up to 13`);
@@ -314,6 +341,33 @@ async function play(pages, testInfo) {
 		stats.rounds++;
 		const notes = [factor > 1 && `x${factor}`, fell && 'FELL', round.claimActivated && 'claimed'].filter(Boolean).join(' ');
 		log(`round ${number} ${round.trump}: bids ${bids}, won ${won}, scores ${scores}, totals ${expected.totals} ${notes}`);
+	}
+
+	// Fills in the rounds after round 1, so the next one to play is near the end.
+	async function fillIn(results) {
+		const rounds = {};
+
+		results.forEach(({ highestBidder, trump, bids, won }, i) => {
+			const number = i + 2;
+			const { fell, factor, scores, running } = score(number, bids, won);
+			const round = { factor, fell, highestBidder, trump, check: true, inputMode: 'WON', segment: sum(bids) - 13 };
+
+			SEATS.forEach(seat =>
+				Object.assign(round, {
+					[`bid${seat}`]: bids[seat],
+					[`won${seat}`]: won[seat],
+					[`score${seat}`]: scores[seat],
+					[`aggregateScore${seat}`]: running[seat]
+				})
+			);
+			for (const [field, value] of Object.entries(round)) rounds[`rounds/${number - 1}/${field}`] = value;
+			done.add(number);
+		});
+
+		const last = results.length + 1;
+		rounds[`rounds/${last}/factor`] = expected.factors[last + 1] || 1;
+		await write(`games/${key}`, { ...rounds, currentRound: last }, 'PATCH');
+		log(`rounds 2 to ${last} filled in, totals ${expected.totals}`);
 	}
 
 	async function takeBreak() {
@@ -380,6 +434,13 @@ async function play(pages, testInfo) {
 				done.add(number);
 				if (number >= 13 && !round.fell) return await checkEnd();
 
+				if (number === 1 && fixed.played) {
+					const factor = game.rounds[1].factor;
+					check(factor === (expected.factors[2] || 1), `round 2: the factor is ${factor}`);
+					await fillIn(fixed.played);
+					continue;
+				}
+
 				if (number === 7) await takeBreak();
 				else await byText(dealer, '.round-navigation button', `Round ${number + 1}`).click();
 				await readUntil(`games/${key}/currentRound`, value => value !== number, `round ${number + 1}`);
@@ -414,17 +475,23 @@ async function play(pages, testInfo) {
 		const body = JSON.stringify({ number, round: game?.rounds[number - 1] }, null, 2);
 		await testInfo.attach('saved round', { body, contentType: 'application/json' });
 		throw error;
+	} finally {
+		// To play the same cards again: browser-test/README.md
+		const file = testInfo.outputPath('cards.json');
+		writeFileSync(file, JSON.stringify({ cards }));
+		await testInfo.attach('cards.json', { path: file, contentType: 'application/json' });
 	}
 }
 
-test('four players play a full online game', async ({ browser }, testInfo) => {
+async function playGame(browser, testInfo, fixed) {
+	stats = { rounds: 0, tricks: 0, cards: 0, claims: 0, fell: 0, blocked: 0 };
 	const seen = { hosts: new Set(), crashes: new Set(), refused: new Set() };
 	const pages = await Promise.all(USERS.map(() => openPage(browser, seen)));
 
 	try {
 		await Promise.all(pages.map((page, i) => signIn(page, USERS[i])));
 		log('four players signed in');
-		await play(pages, testInfo);
+		await play(pages, testInfo, fixed);
 	} finally {
 		const outside = [...seen.hosts].filter(host => !['localhost', '127.0.0.1'].includes(host));
 		check(!outside.length, `the pages contacted ${outside.join(', ')}`);
@@ -432,4 +499,15 @@ test('four players play a full online game', async ({ browser }, testInfo) => {
 		check(!seen.refused.size, `the database refused: ${[...seen.refused].slice(0, 5).join(' | ')}`);
 		log(`${stats.rounds} rounds, ${stats.tricks} tricks, ${stats.cards} cards, ${stats.claims} claims, ${stats.fell} fallen rounds`);
 	}
+}
+
+test('four players play a short game with fixed cards', { tag: '@short' }, async ({ browser }, testInfo) => {
+	await playGame(browser, testInfo, JSON.parse(readFileSync(new URL('short-game.json', import.meta.url), 'utf8')));
+
+	// These cards were picked because all of this happens. If it doesn't, the test no longer covers it.
+	expect(stats).toMatchObject({ rounds: 3, claims: 2, fell: 2, blocked: 1 });
+});
+
+test('four players play a full online game', { tag: '@full' }, async ({ browser }, testInfo) => {
+	await playGame(browser, testInfo, process.env.CARDS ? JSON.parse(readFileSync(process.env.CARDS, 'utf8')) : undefined);
 });

@@ -47,3 +47,31 @@ export function plan(cards) {
 
 	return { trump, tricks: name => Math.round(highCards + (lengths[name] ? Math.max(0, lengths[name] - 3) * 0.8 : 0)) };
 }
+
+// The winning bid for the trump, and a lower one that comes first in some rounds.
+export function openingBid(number, plans) {
+	const tricksWith = seat => plans[seat].tricks(plans[seat].trump);
+	const [first, second] = [0, 1, 2, 3].sort((a, b) => tricksWith(b) - tricksWith(a));
+	// Some rounds have no trump, and some have a lower bid first.
+	const trump = number % 5 === 0 ? 'NT' : plans[first].trump;
+	const outbids = number % 4 === 2;
+
+	return { first, second, trump, outbids, bid: Math.min(9, Math.max(outbids ? 6 : 5, plans[first].tricks(trump))) };
+}
+
+// The other bids. The last player can't make the four bids add up to 13.
+export function nextBid(seat, highestBidder, otherBids, trump, plans) {
+	const wanted = Math.min(4, plans[seat].tricks(trump));
+	const blocked = (seat + 1) % 4 === highestBidder && otherBids + wanted === 13;
+
+	return { bid: blocked ? wanted + (wanted > 0 ? -1 : 1) : wanted, blocked: blocked ? wanted : null };
+}
+
+// Plays the strongest allowed card while the player needs more tricks, and the weakest after that.
+export function chooseCard(hand, lead, trump, needsMore) {
+	const sameSuit = hand.filter(card => suit(card) === lead);
+	const isTrump = card => suit(card) === SUIT[trump];
+	const byStrength = [...(sameSuit.length ? sameSuit : hand)].sort((a, b) => isTrump(a) - isTrump(b) || rank(a) - rank(b));
+
+	return needsMore ? byStrength.at(-1) : byStrength[0];
+}
