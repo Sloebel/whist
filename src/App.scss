@@ -118,7 +118,7 @@ $inline-header-height: 60px;
 
 .app {
 	overflow: hidden;
-	background: var(--surface);
+	background: var(--page);
 	color: var(--ink);
 
 	& header,
@@ -128,16 +128,12 @@ $inline-header-height: 60px;
 	}
 
 	& .loader {
-		.ant-spin-dot i {
-			background-color: var(--primary);
-		}
-
 		&.with-mask {
 			background: rgba(0, 0, 0, 0.5);
 			z-index: 999;
 
-			.ant-spin-dot i {
-				background-color: var(--on-dark);
+			.ant-spin-dot-item {
+				background-color: var(--on-dark) !important;
 			}
 		}
 	}
