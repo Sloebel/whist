@@ -127,6 +127,7 @@ export interface IBaseGameData extends TotalScoreTypeMap {
   rounds: IRoundData[];
   currentRound: number;
   status?: GAME_STATUS;
+  tieBreakers?: boolean;
 }
 
 export interface ILeagueGameModel {
@@ -154,6 +155,7 @@ export interface GameWithMeta {
   gameID: number;
   playersOrder: IPlayer[] | null;
   rounds: IRoundData[];
+  tieBreakers?: boolean;
   totalScore0: number;
   totalScore1: number;
   totalScore2: number;

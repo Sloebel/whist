@@ -3,7 +3,7 @@ import { fire } from '../firebase';
 import { ILeagueModel } from '../models/ILeagueModel';
 import { IPlayer } from '../models/IPlayerModel';
 import { GameWithMeta, GAME_STATUS } from '../models/IGameModel';
-import { findCandidateIndices, resolveTiebreaker, computePlayerGameStats, computeCumulativeScores } from '../utils/league-stats';
+import { findCandidateIndices, resolveLeagueTie, computeCumulativeScores } from '../utils/league-stats';
 
 interface IInvited {
 	[userID: string]: string;
@@ -251,6 +251,7 @@ export default class LeagueService {
 					gameID: leagueGameInfo.gameID,
 					playersOrder,
 					rounds,
+					tieBreakers: !!gameData?.tieBreakers,
 					totalScore0: Number(gameData?.totalScore0 || 0),
 					totalScore1: Number(gameData?.totalScore1 || 0),
 					totalScore2: Number(gameData?.totalScore2 || 0),
@@ -258,8 +259,7 @@ export default class LeagueService {
 				};
 			});
 
-			const playerGameStats = computePlayerGameStats(allGamesData, players);
-			winnerIdx = resolveTiebreaker(candidateIndices, playerGameStats);
+			winnerIdx = resolveLeagueTie(candidateIndices, allGamesData, players);
 		}
 
 		const winner = players[winnerIdx];

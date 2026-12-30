@@ -1,6 +1,7 @@
 import { IPlayer, IPlayerScoresSummary } from '../models/IPlayerModel';
 import { GameWithMeta } from '../models/IGameModel';
 import { LEAGUE_SCORE_THRESHOLD } from '../constants/scores';
+import { compareSteps, getCountedRounds, getGameWinners, isHighestBidder, madeBid, rankSeats } from './tie-breakers';
 
 export interface PlayerGameStats {
 	gameWins: number;
@@ -16,23 +17,6 @@ export function findCandidateIndices(cumulativeScores: number[]): number[] {
 		if (score === maxScore) acc.push(idx);
 		return acc;
 	}, []);
-}
-
-export function resolveTiebreaker(candidateIndices: number[], playerGameStats: PlayerGameStats[]): number {
-	let remaining = candidateIndices;
-
-	const maxWins = Math.max(...remaining.map(i => playerGameStats[i].gameWins));
-	remaining = remaining.filter(i => playerGameStats[i].gameWins === maxWins);
-	if (remaining.length === 1) return remaining[0];
-
-	const maxPoints = Math.max(...remaining.map(i => playerGameStats[i].totalGamePoints));
-	remaining = remaining.filter(i => playerGameStats[i].totalGamePoints === maxPoints);
-	if (remaining.length === 1) return remaining[0];
-
-	const maxStood = Math.max(...remaining.map(i => playerGameStats[i].highestBidderWins));
-	remaining = remaining.filter(i => playerGameStats[i].highestBidderWins === maxStood);
-
-	return remaining[0];
 }
 
 export function getGamePosition(playersOrder: IPlayer[] | null, leaguePlayers: IPlayer[], leagueIdx: number): number {
@@ -61,16 +45,15 @@ export function computePlayerGameStats(allGamesData: GameWithMeta[], leaguePlaye
 
 	for (const game of allGamesData) {
 		const scores = [game.totalScore0, game.totalScore1, game.totalScore2, game.totalScore3];
-		const maxScore = Math.max(...scores);
+		const winners = getGameWinners(game);
 
 		for (let i = 0; i < leaguePlayers.length; i++) {
 			const pos = getGamePosition(game.playersOrder, leaguePlayers, i);
 			if (pos === -1) continue;
 
-			const score = scores[pos];
-			playerStats[i].totalGamePoints += score;
+			playerStats[i].totalGamePoints += scores[pos];
 
-			if (score === maxScore) {
+			if (winners.includes(pos)) {
 				playerStats[i].gameWins++;
 			}
 		}
@@ -94,4 +77,41 @@ export function computePlayerGameStats(allGamesData: GameWithMeta[], leaguePlaye
 	}
 
 	return playerStats;
+}
+
+/** Which of the players who share the most league points wins the league. */
+export function resolveLeagueTie(candidates: number[], games: GameWithMeta[], players: IPlayer[]): number {
+	const stats = computePlayerGameStats(games, players);
+	const lastGame = games.reduce((last, game) => (Number(game.gameID) > Number(last.gameID) ? game : last));
+	const lastPlaces = rankSeats(lastGame);
+
+	const getSteps = (player: number) => {
+		const { gameWins, totalGamePoints, highestBidderWins } = stats[player];
+		if (!lastGame.tieBreakers) return [gameWins, totalGamePoints, highestBidderWins];
+
+		let highestBidder = 0;
+		let made = 0;
+		let played = 0;
+
+		for (const game of games) {
+			const seat = getGamePosition(game.playersOrder, players, player);
+			if (seat === -1) continue;
+
+			const rounds = getCountedRounds(game.rounds);
+			played += rounds.length;
+			made += rounds.filter(round => madeBid(round, seat)).length;
+			highestBidder += rounds.filter(round => isHighestBidder(round, seat)).length;
+		}
+
+		return [
+			gameWins,
+			totalGamePoints,
+			highestBidder,
+			highestBidderWins,
+			played ? made / played : 0,
+			-lastPlaces.indexOf(getGamePosition(lastGame.playersOrder, players, player))
+		];
+	};
+
+	return [...candidates].sort((a, b) => compareSteps(getSteps(a), getSteps(b)))[0];
 }

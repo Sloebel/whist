@@ -148,7 +148,7 @@ async function play(pages, testInfo, fixed = {}) {
 	const pageOf = uid => pages[USERS.indexOf(uid.replace('mock-', ''))];
 	const seats = players.map(player => pageOf(player.key));
 	const dealer = pageOf(await read(`games/${key}/dealer`));
-	const expected = { totals: [0, 0, 0, 0], factors: {} };
+	const expected = { totals: [0, 0, 0, 0], factors: {}, counted: [] };
 	const plans = {};
 	const cards = {};
 	const done = new Set();
@@ -306,7 +306,7 @@ async function play(pages, testInfo, fixed = {}) {
 	}
 
 	// Works out a round's scores, and moves the expected totals and factors on.
-	function score(number, bids, won) {
+	function score(number, highestBidder, bids, won) {
 		const fell = SEATS.every(seat => bids[seat] !== won[seat]);
 		const factor = expected.factors[number] || 1;
 		const scores = SEATS.map(seat => roundScore(bids[seat], won[seat], sum(bids), factor));
@@ -317,6 +317,7 @@ async function play(pages, testInfo, fixed = {}) {
 			expected.factors[number + 1] = number < 12 ? factor * 2 : factor;
 		} else {
 			expected.totals = running;
+			expected.counted.push({ highestBidder, bids, won });
 		}
 
 		return { fell, factor, scores, running };
@@ -325,7 +326,7 @@ async function play(pages, testInfo, fixed = {}) {
 	function checkRound(number, round) {
 		const bids = SEATS.map(seat => round[`bid${seat}`]);
 		const won = SEATS.map(seat => round[`won${seat}`]);
-		const { fell, factor, scores, running } = score(number, bids, won);
+		const { fell, factor, scores, running } = score(number, round.highestBidder, bids, won);
 		if (fell) stats.fell++;
 
 		check(sum(won) === 13, `round ${number}: the tricks are ${won}`);
@@ -349,7 +350,7 @@ async function play(pages, testInfo, fixed = {}) {
 
 		results.forEach(({ highestBidder, trump, bids, won }, i) => {
 			const number = i + 2;
-			const { fell, factor, scores, running } = score(number, bids, won);
+			const { fell, factor, scores, running } = score(number, highestBidder, bids, won);
 			const round = { factor, fell, highestBidder, trump, check: true, inputMode: 'WON', segment: sum(bids) - 13 };
 
 			SEATS.forEach(seat =>
@@ -392,7 +393,9 @@ async function play(pages, testInfo, fixed = {}) {
 
 		const summary = await read(`leagueGamesSummary/_1/${key}/players`);
 		const points = SEATS.map(seat => summary[players[seat].key].leagueScore);
-		check(points.join() === leaguePoints(totals).join(), `the league points are ${points}, expected ${leaguePoints(totals)}`);
+		stats.tied = new Set(totals).size < 4;
+		const expectedPoints = leaguePoints(totals, expected.counted);
+		check(points.join() === expectedPoints.join(), `the league points are ${points}, expected ${expectedPoints}`);
 
 		for (const page of pages) {
 			const moves = await page.evaluate(() => window.__moves);
@@ -484,7 +487,7 @@ async function play(pages, testInfo, fixed = {}) {
 }
 
 async function playGame(browser, testInfo, fixed) {
-	stats = { rounds: 0, tricks: 0, cards: 0, claims: 0, fell: 0, blocked: 0 };
+	stats = { rounds: 0, tricks: 0, cards: 0, claims: 0, fell: 0, blocked: 0, tied: false };
 	const seen = { hosts: new Set(), crashes: new Set(), refused: new Set() };
 	const pages = await Promise.all(USERS.map(() => openPage(browser, seen)));
 
@@ -505,7 +508,7 @@ test('four players play a short game with fixed cards', { tag: '@short' }, async
 	await playGame(browser, testInfo, JSON.parse(readFileSync(new URL('short-game.json', import.meta.url), 'utf8')));
 
 	// These cards were picked because all of this happens. If it doesn't, the test no longer covers it.
-	expect(stats).toMatchObject({ rounds: 3, claims: 2, fell: 2, blocked: 1 });
+	expect(stats).toMatchObject({ rounds: 3, claims: 2, fell: 2, blocked: 1, tied: true });
 });
 
 test('four players play a full online game', { tag: '@full' }, async ({ browser }, testInfo) => {

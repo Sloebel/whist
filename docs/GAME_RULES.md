@@ -68,13 +68,28 @@ At the end of a game, players get 10, 7, 3 and 1 points by place. Then:
 | Below 0 | −1 |
 | Below −100 | −3 more |
 
-Players with the same score still get different places. The earlier seat gets the better one.
+### When players have the same score
+
+Every tie is settled, not only the one for first place. These decide, in order. Fallen rounds don't count.
+
+1. Highest bidder in more rounds, whether or not they made the bid.
+2. Made their bid in more rounds as the highest bidder.
+3. The highest single bid in the game, whether or not they made it.
+4. The highest single bid that they made.
+5. The better success rate: the share of rounds where they made their bid.
+6. The highest bidder in the last round that counted. If that is neither player, the one who comes first after the highest bidder in the order of play.
 
 ## League winner
 
 The league ends when a player has 100 points or more after a game. The player with the most points wins. If they are tied, these decide, in order:
 
-1. Games won. Everyone who shares a game's top score wins it.
-2. Total points in all games.
-3. Rounds where they were the highest bidder and made their bid exactly.
-4. The player who was picked first when the league was created. This is also the order in the league summary table.
+1. Games won. Each game has one winner, as above.
+2. Total points in all the league's games.
+3. Highest bidder in more rounds, whether or not they made the bid.
+4. Made their bid exactly in more rounds as the highest bidder.
+5. The better success rate in the league.
+6. The higher place in the league's last game.
+
+Fallen rounds don't count here either.
+
+**Older games** finished before these tie-breakers and keep their results. They don't have `tieBreakers` in the database. In those, the earlier seat got the better place, and everyone who shared the top score won the game.

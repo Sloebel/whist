@@ -13,6 +13,7 @@ import {
 	getTotalRemoteWonBid,
 	calculateHandWinner
 } from '../utils/game-utils';
+import { FinishedGame, rankSeats } from '../utils/tie-breakers';
 import './GameTab.scss';
 import { INPUT_MODE } from '../constants/states';
 import GameMobileView from './GameMobileView';
@@ -356,6 +357,8 @@ class GameTab extends Component<IGameTabProps, IGameTabState> {
 				const isGameFinished = row.round >= 13 && !row.fell;
 
 				if (isGameFinished) {
+					const tieBreakers = this.usesTieBreakers();
+					stateToUpdate.tieBreakers = tieBreakers;
 					stateToUpdate.status = GAME_STATUS.FINISHED;
 					this.updateGameStatus(GAME_STATUS.FINISHED);
 
@@ -369,7 +372,7 @@ class GameTab extends Component<IGameTabProps, IGameTabState> {
 					};
 					const totalScore: TotalScoreType = `totalScore${player}` as TotalScoreType;
 					scores[totalScore] = stateToUpdate[totalScore];
-					summaryToUpdate = this.calculateLeagueScores(scores, summaryToUpdate);
+					summaryToUpdate = this.calculateLeagueScores({ ...scores, rounds: newData, tieBreakers }, summaryToUpdate);
 				}
 
 				const summaryPromise = this.gameSummaryRef?.update(this.mapToPlayersObj(summaryToUpdate));
@@ -466,17 +469,16 @@ class GameTab extends Component<IGameTabProps, IGameTabState> {
 		}
 	};
 
-	private calculateLeagueScores = (
-		scores: TotalScoreTypeMap,
-		summaryToUpdate: IGamePlayersSummary
-	): IGamePlayersSummary => {
-		const sortedScores: TotalScoreType[] = (Object.keys(scores) as TotalScoreType[]).sort(
-			(a: TotalScoreType, b: TotalScoreType) => (scores[b] || 0) - (scores[a] || 0)
-		);
+	// A game that finished before the tie-breakers keeps its old places when a score in it is fixed.
+	private usesTieBreakers = () => {
+		const { status, tieBreakers } = this.state.gameData;
+		return status !== GAME_STATUS.FINISHED || !!tieBreakers;
+	};
 
-		sortedScores.forEach((scoreIndex: TotalScoreType, i) => {
-			const score = scores[scoreIndex] as number;
-			let leagueScore = GAME_DEFAULT_SCORES[i];
+	private calculateLeagueScores = (game: FinishedGame, summaryToUpdate: IGamePlayersSummary): IGamePlayersSummary => {
+		rankSeats(game).forEach((seat, place) => {
+			const score = game[`totalScore${seat}` as TotalScoreType] as number;
+			let leagueScore = GAME_DEFAULT_SCORES[place];
 
 			// score < 0 => -1
 			if (score < 0) {
@@ -498,7 +500,7 @@ class GameTab extends Component<IGameTabProps, IGameTabState> {
 				leagueScore -= 3;
 			}
 
-			summaryToUpdate[`${scoreIndex.slice(-1)}`].leagueScore = leagueScore;
+			summaryToUpdate[seat].leagueScore = leagueScore;
 		});
 
 		return summaryToUpdate;
@@ -986,6 +988,8 @@ class GameTab extends Component<IGameTabProps, IGameTabState> {
 			const isGameFinished = newRound.round >= 13 && !newRound.fell;
 
 			if (isGameFinished) {
+				const tieBreakers = this.usesTieBreakers();
+				gameToUpdate.tieBreakers = tieBreakers;
 				gameToUpdate.status = GAME_STATUS.FINISHED;
 				this.updateGameStatus(GAME_STATUS.FINISHED);
 
@@ -993,7 +997,7 @@ class GameTab extends Component<IGameTabProps, IGameTabState> {
 				const { totalScore0, totalScore1, totalScore2, totalScore3 } = gameToUpdate;
 				const scores = { totalScore0, totalScore1, totalScore2, totalScore3 };
 
-				summaryToUpdate = this.calculateLeagueScores(scores, summaryToUpdate);
+				summaryToUpdate = this.calculateLeagueScores({ ...scores, rounds: allRounds, tieBreakers }, summaryToUpdate);
 			}
 
 			const summaryPromise = this.gameSummaryRef?.update(this.mapToPlayersObj(summaryToUpdate));

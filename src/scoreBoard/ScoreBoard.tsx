@@ -16,6 +16,7 @@ import {
 	getGamePosition,
 	PlayerGameStats
 } from '../utils/league-stats';
+import { getGameWinners } from '../utils/tie-breakers';
 import { Spade, Hart, Diamond, Club } from '../common/cards/Icons';
 import * as routes from '../constants/routes';
 
@@ -118,7 +119,7 @@ function computeGroupInsights(leagues: LeagueWithScores[], players: IPlayer[]): 
 	for (const entry of leagues) {
 		for (const game of entry.allGamesData) {
 			const scores = [game.totalScore0, game.totalScore1, game.totalScore2, game.totalScore3];
-			const maxScore = Math.max(...scores);
+			const winners = getGameWinners(game);
 
 			for (let i = 0; i < entry.players.length; i++) {
 				const pos = getGamePosition(game.playersOrder, entry.players, i);
@@ -131,7 +132,7 @@ function computeGroupInsights(leagues: LeagueWithScores[], players: IPlayer[]): 
 
 				playerScoreSums[player.key] += score;
 				playerGameCounts[player.key]++;
-				playerGameResults[player.key].push(score === maxScore);
+				playerGameResults[player.key].push(winners.includes(pos));
 
 				const record: InsightRecord = {
 					value: score,
@@ -335,6 +336,7 @@ async function fetchLeagueScores(league: ILeagueModel): Promise<LeagueWithScores
 				gameID: leagueGameInfo.gameID,
 				playersOrder,
 				rounds,
+				tieBreakers: !!gameData?.tieBreakers,
 				totalScore0: Number(gameData?.totalScore0 || 0),
 				totalScore1: Number(gameData?.totalScore1 || 0),
 				totalScore2: Number(gameData?.totalScore2 || 0),
