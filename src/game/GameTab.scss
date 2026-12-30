@@ -231,14 +231,14 @@
 	}
 
 	&.view-table {
-		background: var(--surface);
+		background: var(--page);
 	}
 
 	&.view-panel .round-navigation .ant-btn {
-		color: var(--on-dark) !important;
+		color: var(--on-table) !important;
 
 		&[disabled] {
-			color: var(--on-dark-soft) !important;
+			color: var(--on-table-soft) !important;
 			opacity: 0.6;
 		}
 	}
@@ -385,7 +385,7 @@
 @import '../style/animations';
 
 .toggle-view-btn.ant-btn-link {
-	color: var(--on-dark-soft) !important;
+	color: var(--on-table-soft) !important;
 }
 
 .toggle-view-btn {
@@ -415,7 +415,7 @@
 		}
 
 		.my-carousel-slide:first-child {
-			background: var(--surface);
+			background: var(--page);
 		}
 
 		.my-carousel-slide {

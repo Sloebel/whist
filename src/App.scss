@@ -118,7 +118,7 @@ $inline-header-height: 60px;
 
 .app {
 	overflow: hidden;
-	background: var(--surface);
+	background: var(--page);
 	color: var(--ink);
 
 	& header,
@@ -144,7 +144,7 @@ $inline-header-height: 60px;
 }
 
 #app-header {
-	background-color: var(--seat);
+	background-color: var(--header);
 
 	.app-title {
 		/* font-size: 1.5em; */

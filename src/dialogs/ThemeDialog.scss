@@ -1,0 +1,56 @@
+.theme-option {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 10px 12px;
+	border: 2px solid var(--line);
+	border-radius: 12px;
+	color: var(--ink);
+	font-size: 16px;
+	cursor: pointer;
+
+	& + & {
+		margin-top: 12px;
+	}
+
+	&.selected {
+		border-color: var(--primary);
+		font-weight: 600;
+	}
+
+	&:focus-within {
+		box-shadow: 0 0 0 3px var(--primary-focus-ring);
+	}
+
+	input {
+		width: 18px;
+		height: 18px;
+		accent-color: var(--primary);
+	}
+}
+
+.theme-preview {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	width: 72px;
+	height: 44px;
+	border-top: 10px solid var(--header);
+	border-radius: 8px;
+	background: var(--table);
+
+	span {
+		width: 20px;
+		height: 16px;
+		border-radius: 4px;
+	}
+
+	.preview-seat {
+		background: var(--seat);
+	}
+
+	.preview-action {
+		background: var(--action);
+	}
+}

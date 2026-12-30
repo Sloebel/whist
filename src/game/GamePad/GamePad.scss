@@ -34,10 +34,10 @@
 }
 
 .toggle-sound-btn.ant-btn {
-	color: var(--on-dark-soft) !important;
+	color: var(--on-table-soft) !important;
 
 	&:not(.is-mute) {
-		color: var(--on-dark) !important;
+		color: var(--on-table) !important;
 	}
 }
 
@@ -51,7 +51,7 @@
 	overflow: hidden;
 	font-size: inherit;
 	background: var(--table);
-	color: var(--on-dark);
+	color: var(--on-table);
 
 	h3 {
 		color: inherit;
@@ -105,21 +105,21 @@
 		border-color: var(--seat);
 		border-left-width: 1px;
 		border-radius: 10px !important;
-		color: var(--on-dark);
+		color: var(--on-seat);
 
 		&::before {
 			content: none;
 		}
 
 		&:hover {
-			color: var(--on-dark) !important;
+			color: var(--on-seat) !important;
 		}
 	}
 
 	.item .ant-radio-button-wrapper-checked.ant-radio-button-wrapper {
 		background: var(--action) !important;
 		border-color: var(--action) !important;
-		color: var(--ink) !important;
+		color: var(--on-action) !important;
 	}
 
 	.mode-remote & .item2,
@@ -127,24 +127,26 @@
 	.mode-remote & .item6,
 	&.own-passed .item8 {
 		.ant-radio-button-wrapper-checked.ant-radio-button-wrapper {
-			background: var(--seat) !important;
-			border-color: var(--on-dark) !important;
-			box-shadow: 0 0 0 2px var(--on-dark);
-			color: var(--on-dark) !important;
+			background: var(--turn) !important;
+			border-color: var(--turn-line) !important;
+			box-shadow: 0 0 0 2px var(--turn-line);
+			color: var(--on-turn) !important;
 		}
 	}
 
 	&.own-passed .item8 .ant-radio-button-wrapper-checked.ant-radio-button-wrapper {
+		background: var(--seat) !important;
 		border-color: var(--seat) !important;
 		box-shadow: none;
+		color: var(--on-seat) !important;
 	}
 
 	/* Highest bidder mark */
 	.item .ant-badge-count,
 	.item .ant-badge-dot {
-		background: var(--surface);
+		background: var(--mark);
 		box-shadow: 0 0 0 2px var(--seat);
-		color: var(--ink);
+		color: var(--on-mark);
 	}
 
 	.item .ant-badge-count {

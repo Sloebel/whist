@@ -12,6 +12,7 @@ interface IMainState {
 	activeLeagues: ILeagueModel[];
 	newLeague: boolean;
 	resumeLeague: boolean;
+	theme: boolean;
 	loading: boolean;
 }
 
@@ -24,6 +25,7 @@ class Main extends Component<IMainProps, IMainState> {
 		activeLeagues: [],
 		newLeague: false,
 		resumeLeague: false,
+		theme: false,
 		loading: false
 	};
 
@@ -72,6 +74,14 @@ class Main extends Component<IMainProps, IMainState> {
 		this.navigateToLeague(leagueID);
 	};
 
+	private showThemeDialog = () => {
+		this.setState({ theme: true });
+	};
+
+	private closeThemeDialog = () => {
+		this.setState({ theme: false });
+	};
+
 	private navigateToLeague(leagueID?: number) {
 		if (leagueID) {
 			this.props.history.push(`${routes.LEAGUE}/${leagueID}`);
@@ -105,6 +115,15 @@ class Main extends Component<IMainProps, IMainState> {
 						},
 						{ text: 'Leagues Score Board', onClick: () => this.props.history.push(routes.SCORE_BOARD) },
 						{ text: 'Settings' },
+						{
+							text: 'Theme',
+							onClick: this.showThemeDialog,
+							dialog: Dialogs.THEME,
+							dialogProps: {
+								onAfterClose: this.closeThemeDialog,
+								visible: this.state.theme
+							}
+						},
 						{
 							text: 'Sign Out',
 							onClick: auth.signOut
