@@ -4,7 +4,7 @@ import './DataModeBadge.scss';
 
 // Shown only in local development, so it is always clear which data you are changing
 const DataModeBadge: React.FC = () => {
-	if (process.env.NODE_ENV !== 'development') return null;
+	if (import.meta.env.MODE !== 'development') return null;
 
 	return (
 		<div className={`data-mode-badge ${isMockData ? 'mock' : 'real'}`}>{isMockData ? 'Mock data' : 'REAL DATA'}</div>

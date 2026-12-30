@@ -1,6 +1,8 @@
 import React, { useState, useLayoutEffect, useRef } from 'react';
 import './ThrownCard.scss';
 
+const cardImages = import.meta.glob<string>('../../images/playCards/*.svg', { eager: true, import: 'default' });
+
 export type ThrownCardType = 'top' | 'left' | 'right' | 'bottom';
 
 export interface IThrownCardProps {
@@ -25,7 +27,7 @@ const ThrownCard = (props: IThrownCardProps) => {
 
 	return (
 		<div ref={ref} className={`thrown-card ${thrownType} ${hasWinner ? 'has-winner' : ''}`} style={{ ...style }}>
-			{card && <img src={require(`../../images/playCards/${card}.svg`)} alt="" style={{ width: '90px' }} />}
+			{card && <img src={cardImages[`../../images/playCards/${card}.svg`]} alt="" style={{ width: '90px' }} />}
 		</div>
 	);
 };
