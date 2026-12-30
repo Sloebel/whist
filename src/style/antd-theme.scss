@@ -166,6 +166,10 @@ a {
 
 .ant-spin-dot-item {
 	background-color: var(--primary) !important;
+
+	.app & {
+		background-color: var(--on-page) !important;
+	}
 }
 
 .ant-modal-content,

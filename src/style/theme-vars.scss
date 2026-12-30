@@ -5,12 +5,14 @@
 
 :root,
 [data-theme='calm'] {
-	/* App header, and the pages behind menus and scores */
+	/* App header */
 	--header: #17594a;
 	--on-dark: #fff;
 	--on-dark-soft: #e6f2ec;
-	--page: #fbf8f1;
-	--page-link: #1f6f5c;
+
+	/* Pages behind menus and scores, and text directly on them */
+	--page: #2a7d66;
+	--on-page: #fff;
 
 	/* Table */
 	--table: #2a7d66;
@@ -59,7 +61,7 @@
 	--on-dark: #fff;
 	--on-dark-soft: #e6fae5;
 	--page: #34df34;
-	--page-link: #0b4f0d;
+	--on-page: #1f1f1f;
 
 	--table: #34df34;
 	--on-table: #1f1f1f;
