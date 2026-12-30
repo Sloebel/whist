@@ -270,10 +270,18 @@ describe.each<GameMode>(['local', 'remote'])('scoring a %s game', gameMode => {
 			expect(leaguePoints()).toEqual([10, 7, 3, 2]);
 		});
 
-		// Looks accidental: the earlier seat gets the better place.
-		it('gives tied players different points, by seat', async () => {
+		it('gives the better place to the player who wins the tie-breaker', async () => {
+			await act(async () => {
+				await mockDatabase.update('games/game1', {
+					'rounds/1/highestBidder': 3,
+					...forSeats('rounds/1/bid', [2, 3, 2, 5]),
+					...forSeats('rounds/1/won', [3, 4, 3, 3])
+				});
+			});
+			// Bluff and Dealer tie. Only Dealer was the highest bidder in a round.
 			await finishWith([10, 150, 20, 150]);
-			expect(leaguePoints()).toEqual([1, 10, 3, 7]);
+
+			expect(leaguePoints()).toEqual([1, 7, 3, 10]);
 		});
 	});
 
@@ -320,5 +328,17 @@ describe.each<GameMode>(['local', 'remote'])('the league winner after a %s game'
 		await finishGame();
 
 		expect(mockDatabase.get('leagues/list/_1')).toMatchObject({ active: false, winner: PLAYERS[0] });
+	});
+
+	it('is decided by the league tie-breaker when players share the most points', async () => {
+		// Ace gets 13 and Bluff 7, so both end on 100. Bluff won the first game and Ace this one,
+		// and Bluff has more points in all games.
+		startGame(gameMode, { game0: [87, 93, 10, 10] });
+		await act(async () => {
+			await mockDatabase.update('games', { game0: { totalScore0: 10, totalScore1: 900, totalScore2: 0, totalScore3: 0 } });
+		});
+		await finishGame();
+
+		expect(mockDatabase.get('leagues/list/_1')).toMatchObject({ active: false, winner: PLAYERS[1] });
 	});
 });

@@ -25,8 +25,32 @@ export function roundScore(bid, won, totalBids, factor) {
 	return score * factor;
 }
 
-export function leaguePoints(totals) {
-	const order = totals.map((_, seat) => seat).sort((a, b) => totals[b] - totals[a]);
+// The player who wins a tie on points: docs/GAME_RULES.md. It needs only the rounds that didn't fall.
+export function tieWinner(a, b, rounds) {
+	const count = (seat, test) => rounds.filter(round => test(round, seat)).length;
+	const best = (seat, test) => Math.max(-1, ...rounds.filter(round => test(round, seat)).map(round => round.bids[seat]));
+	const bidHighest = (round, seat) => round.highestBidder === seat;
+	const made = (round, seat) => round.bids[seat] === round.won[seat];
+	const steps = [
+		seat => count(seat, bidHighest),
+		seat => count(seat, (round, player) => bidHighest(round, player) && made(round, player)),
+		seat => best(seat, () => true),
+		seat => best(seat, made),
+		seat => count(seat, made)
+	];
+
+	for (const step of steps) if (step(a) !== step(b)) return step(a) > step(b) ? a : b;
+
+	// The first of the two, going around the table from the last highest bidder.
+	let seat = rounds.at(-1).highestBidder;
+	while (seat !== a && seat !== b) seat = (seat + 1) % 4;
+	return seat;
+}
+
+export function leaguePoints(totals, rounds) {
+	const order = totals
+		.map((_, seat) => seat)
+		.sort((a, b) => totals[b] - totals[a] || (tieWinner(a, b, rounds) === a ? -1 : 1));
 
 	return totals.map(
 		(total, seat) =>

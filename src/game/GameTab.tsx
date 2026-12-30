@@ -13,6 +13,7 @@ import {
 	getTotalRemoteWonBid,
 	calculateHandWinner
 } from '../utils/game-utils';
+import { FinishedGame, rankSeats } from '../utils/tie-breakers';
 import './GameTab.scss';
 import { INPUT_MODE } from '../constants/states';
 import GameMobileView from './GameMobileView';
@@ -369,7 +370,7 @@ class GameTab extends Component<IGameTabProps, IGameTabState> {
 					};
 					const totalScore: TotalScoreType = `totalScore${player}` as TotalScoreType;
 					scores[totalScore] = stateToUpdate[totalScore];
-					summaryToUpdate = this.calculateLeagueScores(scores, summaryToUpdate);
+					summaryToUpdate = this.calculateLeagueScores({ ...scores, rounds: newData }, summaryToUpdate);
 				}
 
 				const summaryPromise = this.gameSummaryRef?.update(this.mapToPlayersObj(summaryToUpdate));
@@ -466,17 +467,10 @@ class GameTab extends Component<IGameTabProps, IGameTabState> {
 		}
 	};
 
-	private calculateLeagueScores = (
-		scores: TotalScoreTypeMap,
-		summaryToUpdate: IGamePlayersSummary
-	): IGamePlayersSummary => {
-		const sortedScores: TotalScoreType[] = (Object.keys(scores) as TotalScoreType[]).sort(
-			(a: TotalScoreType, b: TotalScoreType) => (scores[b] || 0) - (scores[a] || 0)
-		);
-
-		sortedScores.forEach((scoreIndex: TotalScoreType, i) => {
-			const score = scores[scoreIndex] as number;
-			let leagueScore = GAME_DEFAULT_SCORES[i];
+	private calculateLeagueScores = (game: FinishedGame, summaryToUpdate: IGamePlayersSummary): IGamePlayersSummary => {
+		rankSeats(game).forEach((seat, place) => {
+			const score = game[`totalScore${seat}` as TotalScoreType] as number;
+			let leagueScore = GAME_DEFAULT_SCORES[place];
 
 			// score < 0 => -1
 			if (score < 0) {
@@ -498,7 +492,7 @@ class GameTab extends Component<IGameTabProps, IGameTabState> {
 				leagueScore -= 3;
 			}
 
-			summaryToUpdate[`${scoreIndex.slice(-1)}`].leagueScore = leagueScore;
+			summaryToUpdate[seat].leagueScore = leagueScore;
 		});
 
 		return summaryToUpdate;
@@ -993,7 +987,7 @@ class GameTab extends Component<IGameTabProps, IGameTabState> {
 				const { totalScore0, totalScore1, totalScore2, totalScore3 } = gameToUpdate;
 				const scores = { totalScore0, totalScore1, totalScore2, totalScore3 };
 
-				summaryToUpdate = this.calculateLeagueScores(scores, summaryToUpdate);
+				summaryToUpdate = this.calculateLeagueScores({ ...scores, rounds: allRounds }, summaryToUpdate);
 			}
 
 			const summaryPromise = this.gameSummaryRef?.update(this.mapToPlayersObj(summaryToUpdate));
