@@ -10,6 +10,17 @@
       homescreen on Android. See https://developers.google.com/web/fundamentals/engage-and-retain/web-app-manifest/
     -->
   <link rel="manifest" href="%PUBLIC_URL%/manifest.json">
+  <script>
+    // The welcome screen of the installed app follows the saved theme. This runs before the browser
+    // reads the manifest, because it may ignore a later change. Themes are in src/style/themes.ts.
+    try {
+      if (localStorage.getItem('theme') === 'classic') {
+        document.querySelector('link[rel="manifest"]').href = '%PUBLIC_URL%/manifest-classic.json';
+      }
+    } catch (error) {
+      // no access to the saved theme: keep the default
+    }
+  </script>
   <link rel="shortcut icon" href="%PUBLIC_URL%/favicon.ico">
   <link rel="apple-touch-icon" href="%PUBLIC_URL%/icon-192x192.png">
   <!--
