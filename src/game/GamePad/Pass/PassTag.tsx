@@ -11,7 +11,7 @@ const PassTag: React.FC<PassTagProps> = ({ visible }) => {
 	if (!visible) return null;
 
 	return (
-		<Tag className="pass-tag fade-in" color="orange">
+		<Tag className="pass-tag fade-in">
 			Pass
 		</Tag>
 	);

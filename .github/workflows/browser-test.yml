@@ -1,6 +1,6 @@
 name: Browser test
 
-# Plays a short game on pull requests, and a full one at night if master changed: browser-test/README.md
+# Plays a short game on pull requests, and a full one at night (nightly.yml) or by hand: browser-test/README.md
 # Skip it with [skip-browser-test] in the pull request title. When to do that: CONTRIBUTING.md
 on:
   pull_request:
@@ -21,8 +21,7 @@ on:
       - firebase.mock.json
       - .github/workflows/browser-test.yml
       - '!**/*.md'
-  schedule:
-    - cron: '17 1 * * *'
+  workflow_call:
   # Started by hand: Actions > Browser test > Run workflow, then choose a branch. Plays a full game.
   workflow_dispatch:
 
@@ -34,31 +33,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # At night only: has this commit already had a nightly run? This run counts as one too.
-  changed:
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      actions: read
-    outputs:
-      changed: ${{ steps.runs.outputs.changed }}
-    steps:
-      - id: runs
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUNS: repos/${{ github.repository }}/actions/workflows/browser-test.yml/runs?event=schedule&head_sha=${{ github.sha }}
-        run: |
-          count=$(gh api "$RUNS" --jq .total_count)
-          echo "Nightly runs of this commit: $count"
-          if [ "$count" -le 1 ]; then echo "changed=true" >> "$GITHUB_OUTPUT"; fi
-
   browser-test:
-    needs: changed
-    if: >-
-      ${{ !cancelled()
-      && (github.event_name != 'schedule' || needs.changed.outputs.changed == 'true')
-      && !contains(github.event.pull_request.title, '[skip-browser-test]') }}
+    name: Game with four players
+    if: ${{ !contains(github.event.pull_request.title, '[skip-browser-test]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:

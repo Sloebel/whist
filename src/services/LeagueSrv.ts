@@ -2,7 +2,7 @@ import type firebase from 'firebase/compat/app';
 import { fire } from '../firebase';
 import { ILeagueModel } from '../models/ILeagueModel';
 import { IPlayer } from '../models/IPlayerModel';
-import { GameWithMeta } from '../models/IGameModel';
+import { GameWithMeta, GAME_STATUS } from '../models/IGameModel';
 import { findCandidateIndices, resolveTiebreaker, computePlayerGameStats, computeCumulativeScores } from '../utils/league-stats';
 
 interface IInvited {
@@ -22,7 +22,47 @@ interface IInviteObj {
 	invite: IGameInvite;
 }
 
+export interface IGameInProgress {
+	leagueID: number;
+	leagueTitle: string;
+	gameID: number;
+	round: number;
+}
+
 export default class LeagueService {
+	// The newest unfinished game in the given leagues, or null if there is none.
+	public static async findGameInProgress(leagues: ILeagueModel[]): Promise<IGameInProgress | null> {
+		const db = fire.database();
+
+		const activeGames = await Promise.all(
+			leagues.map(async ({ leagueID, title }) => {
+				const snap = await db
+					.ref(`leagueGames/_${leagueID}`)
+					.orderByChild('status')
+					.equalTo(GAME_STATUS.ACTIVE)
+					.limitToLast(1)
+					.once('value');
+
+				return Object.entries((snap.val() || {}) as Record<string, { gameID: number }>).map(([gameKey, { gameID }]) => ({
+					leagueID,
+					leagueTitle: title,
+					gameKey,
+					gameID
+				}));
+			})
+		);
+
+		// Firebase keys sort by creation time
+		const newest = activeGames.flat().sort((a, b) => (a.gameKey < b.gameKey ? 1 : -1))[0];
+
+		if (!newest) return null;
+
+		const { gameKey, ...game } = newest;
+		const roundSnap = await db.ref(`games/${gameKey}/currentRound`).once('value');
+
+		return { ...game, round: roundSnap.val() || 1 };
+	}
+
 	public static invitePlayers(league: Partial<ILeagueModel>, newGameId: number): Promise<boolean> {
 		// TODO: add reject when after a xxx seconds with not enough joined players
 		// TODO: upgrade the promise to allow cancel

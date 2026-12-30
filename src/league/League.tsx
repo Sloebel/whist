@@ -165,7 +165,7 @@ class League extends React.Component<ILeagueProps, ILeagueState> {
 					<div className="drawer-title">
 						{league.title}
 						{league.isDemo && (
-							<Tag color="orange" className="demo-tag">
+							<Tag className="demo-tag">
 								Demo
 							</Tag>
 						)}

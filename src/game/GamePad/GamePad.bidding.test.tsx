@@ -4,6 +4,7 @@ import { message } from 'antd';
 import GamePad from './GamePad';
 import { createEmptyRound } from '../../dataTemplates/gameTpl';
 import { GameMode, IRoundData } from '../../models/IGameModel';
+import { INPUT_MODE } from '../../constants/states';
 
 // Describes how bidding works today.
 
@@ -19,10 +20,11 @@ interface Options {
 	device?: number;
 	fluid?: boolean;
 	data?: Partial<IRoundData>;
+	cards?: string[];
 }
 
 // Shows the pad for one round and keeps the changes, as the database would.
-function showPad(gameMode: GameMode, { round = 1, device = 0, fluid, data }: Options = {}) {
+function showPad(gameMode: GameMode, { round = 1, device = 0, fluid, data, cards = [] }: Options = {}) {
 	const Game = () => {
 		const [rounds, setRounds] = useState(() =>
 			[...Array(13)].map((_, i) => ({ ...createEmptyRound(i + 1, gameMode), ...(i + 1 === round ? data : {}) }))
@@ -32,7 +34,7 @@ function showPad(gameMode: GameMode, { round = 1, device = 0, fluid, data }: Opt
 		return (
 			<GamePad
 				gameMode={gameMode}
-				ownCardsState={gameMode === 'remote' ? [] : undefined}
+				ownCardsState={gameMode === 'remote' ? cards : undefined}
 				currentRound={round}
 				allRounds={rounds}
 				players={PLAYERS}
@@ -153,6 +155,79 @@ describe('bidding in a local game', () => {
 		expect(bids()).toEqual([5, 5, 2, 6]);
 		expect(saved.highestBidder).toBe(3);
 		expect(warnings).toHaveLength(0);
+	});
+});
+
+describe('the middle of the table in a local game', () => {
+	const trumpButton = () => document.querySelector('.trump-btn') as HTMLButtonElement;
+	const bidsText = () => document.querySelector('.table-bids')?.textContent;
+
+	it('asks for a trump, and stands out once there is a highest bidder', () => {
+		showPad('local');
+		expect(trumpButton().textContent).toContain('Choose trump');
+		expect(trumpButton().className).not.toContain('btn-action');
+
+		bid(0, 5);
+		expect(trumpButton().className).toContain('btn-action');
+
+		fireEvent.click(trumpButton());
+		fireEvent.click(button('NT'));
+		expect(saved.trump).toBe('NT');
+		expect(trumpButton().textContent).toContain('Change');
+		expect(trumpButton().className).not.toContain('btn-action');
+	});
+
+	it('shows only the trump while the tricks are counted', () => {
+		showPad('local', { data: { trump: 'NT', inputMode: INPUT_MODE.WON } });
+		expect(trumpButton().textContent).toBe('NT');
+		expect(trumpButton().disabled).toBe(true);
+	});
+
+	it.each([
+		['no bids yet', { segment: '' }, 'Bids: 0'],
+		['some bids', { bid0: 6, bid1: 2, segment: -5 }, 'Bids: 8'],
+		['all bids, under 13', { bid0: 6, bid1: 2, bid2: 0, bid3: 4, segment: -1 }, '1 under'],
+		['all bids, over 13', { bid0: 6, bid1: 5, bid2: 0, bid3: 4, segment: 2 }, '2 over']
+	])('sums up the bids: %s', (_, data, text) => {
+		showPad('local', { data: data as Partial<IRoundData> });
+		expect(bidsText()).toBe(text);
+	});
+});
+
+describe('the table in an online game', () => {
+	const bidsText = () => document.querySelector('.segment')?.textContent;
+
+	it('adds up the bids while bidding', () => {
+		showPad('remote', { data: { bid0: 6, bid1: 2, highestBidder: 0, trump: 'NT' } });
+		expect(bidsText()).toBe('Bids: 8');
+	});
+
+	it('shows the difference from 13 in the play', () => {
+		const data = { bid0: 6, bid1: 2, bid2: 0, bid3: 4, segment: -1, inputMode: INPUT_MODE.WON };
+		showPad('remote', { data });
+		expect(bidsText()).toBe('Bids: -1');
+	});
+
+	it('moves the thrown cards with the table when the screen changes', () => {
+		let tableTop = 100;
+		const offsetTop = vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(() => tableTop);
+		// The card is clicked inside its positioned parent, which the test browser does not know.
+		const parent = vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockImplementation(() => document.body);
+		showPad('remote', {
+			cards: ['14-S'],
+			data: { bid0: 6, bid1: 2, bid2: 0, bid3: 4, segment: -1, highestBidder: 0, trump: 'NT' }
+		});
+		const cardTop = () => parseFloat((document.querySelector('.thrown-card') as HTMLElement).style.top);
+		fireEvent.click(screen.getByRole('switch'));
+		fireEvent.click(document.querySelector('.play-card') as HTMLElement);
+		fireEvent.click(document.querySelector('.play-card') as HTMLElement);
+		const before = cardTop();
+
+		tableTop = 60;
+		fireEvent(window, new Event('resize'));
+		expect(cardTop()).toBe(before - 40);
+		offsetTop.mockRestore();
+		parent.mockRestore();
 	});
 });
 

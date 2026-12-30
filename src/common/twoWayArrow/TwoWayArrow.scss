@@ -30,7 +30,7 @@ $angle: 40deg;
     width: 0;
     height: $size;
     border-radius: calc($thickness / 2);
-    background: #fff;
+    background: var(--on-table);
 
     transition: all 0.15s ease;
   }

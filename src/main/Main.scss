@@ -1,0 +1,39 @@
+.app-main {
+	height: 100%;
+	overflow-y: auto;
+	padding: 16px;
+}
+
+.continue-game {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	/* Same height with or without a game, so the menu below does not jump while loading */
+	min-height: 142px;
+	max-width: 340px;
+	margin: 0 auto;
+	padding: 16px;
+	background: #fff;
+	border: 1px solid var(--line);
+	border-radius: 16px;
+
+	h2 {
+		margin: 0;
+		overflow: hidden;
+		color: var(--ink);
+		font-size: 18px;
+		font-weight: 600;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	p {
+		margin: 0;
+		color: var(--muted);
+	}
+
+	.ant-btn {
+		height: 48px;
+		margin-top: 12px;
+	}
+}

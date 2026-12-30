@@ -2,8 +2,9 @@
     max-width: 300px;
     margin: 60px auto 0;
     padding: 16px;
-    background: var(--bg-light);
-    // border-radius: 4px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
 }
 .login-form-forgot {
     float: right;

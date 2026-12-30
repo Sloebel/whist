@@ -2,7 +2,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-left: 1px solid #d9d9d9;
+  border-left: 1px solid var(--line);
   border-radius: 5px;
   height: 50px;
   width: 40px;
@@ -28,7 +28,7 @@
   .NT {
     font-size: 14px;
     font-weight: bold;
-    color: #333;
+    color: var(--ink);
   }
 
   .spade {

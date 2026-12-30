@@ -10,10 +10,10 @@
 	pointer-events: none;
 
 	&.mock {
-		background: #2f6f4f;
+		background: var(--primary);
 	}
 
 	&.real {
-		background: #b3261e;
+		background: var(--missed);
 	}
 }
