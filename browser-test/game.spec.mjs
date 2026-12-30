@@ -310,8 +310,8 @@ async function play(pages, testInfo, fixed = {}) {
 		const fell = SEATS.every(seat => bids[seat] !== won[seat]);
 		const factor = expected.factors[number] || 1;
 		const scores = SEATS.map(seat => roundScore(bids[seat], won[seat], sum(bids), factor));
-		// A fallen round's own totals include it. It is left out from the next round on.
-		const running = SEATS.map(seat => expected.totals[seat] + scores[seat]);
+		// A fallen round leaves the totals as they were.
+		const running = SEATS.map(seat => expected.totals[seat] + (fell ? 0 : scores[seat]));
 
 		if (fell) {
 			expected.factors[number + 1] = number < 12 ? factor * 2 : factor;

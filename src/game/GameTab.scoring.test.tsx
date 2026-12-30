@@ -169,13 +169,20 @@ describe.each<GameMode>(['local', 'remote'])('scoring a %s game', gameMode => {
 			expect(totals()).toEqual([35 + 70, 19 - 20, 14 + 38, -10 + 100]);
 		});
 
-		// Looks accidental: until the next round is scored, the total still includes the fallen round.
-		it('counts a fallen round in its own totals', async () => {
+		it('leaves a fallen round out of its own totals, but keeps its scores', async () => {
 			await play(1, STANDS);
 			await play(2, FELL);
 
 			expect(valuesOf(2, 'score')).toEqual([-10, -10, -10, -20]);
-			expect(totals()).toEqual([25, 9, 4, -30]);
+			expect(valuesOf(2, 'aggregateScore')).toEqual([35, 19, 14, -10]);
+			expect(totals()).toEqual([35, 19, 14, -10]);
+		});
+
+		it('starts from zero when round 1 falls', async () => {
+			await play(1, FELL);
+
+			expect(valuesOf(1, 'aggregateScore')).toEqual([0, 0, 0, 0]);
+			expect(totals()).toEqual([0, 0, 0, 0]);
 		});
 	});
 
@@ -305,6 +312,46 @@ describe.each<GameMode>(['local', 'remote'])('scoring a %s game', gameMode => {
 			successRateLastBidder: { wins: 0, total: 1 },
 			successRateOver: { wins: 1, total: 1 }
 		});
+	});
+});
+
+describe('editing the results of a local round', () => {
+	// Only the seats whose tricks change are typed in again, one at a time.
+	const editWon = async (round: number, won: { [seat: number]: number }) => {
+		for (const [seat, tricks] of Object.entries(won)) {
+			await act(async () => mockView.props.handleSave({ round, [`won${seat}`]: tricks }, Number(seat)));
+		}
+	};
+
+	beforeEach(() => startGame('local'));
+
+	it('adds the round to all four totals when it stands, and takes it out when it falls again', async () => {
+		await playRound('local', 1, STANDS);
+		await playRound('local', 2, FELL);
+
+		await editWon(2, { 0: 5, 3: 3 });
+		expect(getRound(2)).toMatchObject({ fell: false, check: true });
+		expect(valuesOf(2, 'score')).toEqual([35, -10, -10, -10]);
+		expect(valuesOf(2, 'aggregateScore')).toEqual([70, 9, 4, -20]);
+		expect(totals()).toEqual([70, 9, 4, -20]);
+		expect(getRound(3).factor).toBe(1);
+
+		await editWon(2, { 0: 4, 3: 4 });
+		expect(getRound(2)).toMatchObject({ fell: true, check: true });
+		expect(valuesOf(2, 'score')).toEqual([-10, -10, -10, -20]);
+		expect(valuesOf(2, 'aggregateScore')).toEqual([35, 19, 14, -10]);
+		expect(totals()).toEqual([35, 19, 14, -10]);
+		expect(getRound(3).factor).toBe(2);
+	});
+
+	it('gives league points from the new totals when round 13 no longer falls', async () => {
+		await playRound('local', 13, FELL);
+		expect(totals()).toEqual([0, 0, 0, 0]);
+
+		await editWon(13, { 0: 5, 1: 3 });
+		expect(roundsCount()).toBe(13);
+		expect(totals()).toEqual([35, 19, -10, -20]);
+		expect(leaguePoints()).toEqual([10, 7, 2, 0]);
 	});
 });
 

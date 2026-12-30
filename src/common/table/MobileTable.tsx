@@ -83,7 +83,7 @@ const getRoundCol = (players: IGameColumn[], roundData: IRoundData) =>
             : ''
         } ${playerIndex === roundData.highestBidder ? 'highest-bidder' : ''}`}
       >
-        {roundData[`aggregateScore${playerIndex}`]}
+        {!roundData.fell && roundData[`aggregateScore${playerIndex}`]}
         {playerIndex === roundData.highestBidder && (
           <span className="trump">{cardsRenderer(roundData.trump as CARDS)}</span>
         )}
