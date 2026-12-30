@@ -29,9 +29,11 @@ export interface IGameInProgress {
 	round: number;
 }
 
+const MAX_GAMES_IN_PROGRESS = 4;
+
 export default class LeagueService {
-	// The newest unfinished game in the given leagues, or null if there is none.
-	public static async findGameInProgress(leagues: ILeagueModel[]): Promise<IGameInProgress | null> {
+	// The newest unfinished game of each given league, newest first.
+	public static async findGamesInProgress(leagues: ILeagueModel[]): Promise<IGameInProgress[]> {
 		const db = fire.database();
 
 		const activeGames = await Promise.all(
@@ -53,14 +55,18 @@ export default class LeagueService {
 		);
 
 		// Firebase keys sort by creation time
-		const newest = activeGames.flat().sort((a, b) => (a.gameKey < b.gameKey ? 1 : -1))[0];
+		const newest = activeGames
+			.flat()
+			.sort((a, b) => (a.gameKey < b.gameKey ? 1 : -1))
+			.slice(0, MAX_GAMES_IN_PROGRESS);
 
-		if (!newest) return null;
+		return Promise.all(
+			newest.map(async ({ gameKey, ...game }) => {
+				const roundSnap = await db.ref(`games/${gameKey}/currentRound`).once('value');
 
-		const { gameKey, ...game } = newest;
-		const roundSnap = await db.ref(`games/${gameKey}/currentRound`).once('value');
-
-		return { ...game, round: roundSnap.val() || 1 };
+				return { ...game, round: roundSnap.val() || 1 };
+			})
+		);
 	}
 
 	public static invitePlayers(league: Partial<ILeagueModel>, newGameId: number): Promise<boolean> {
