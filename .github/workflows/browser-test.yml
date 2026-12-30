@@ -33,7 +33,7 @@ concurrency:
 
 jobs:
   browser-test:
-    name: ${{ github.event_name == 'pull_request' && 'Short game with four players' || 'Full game with four players' }}
+    name: Game with four players
     if: ${{ !contains(github.event.pull_request.title, '[skip-browser-test]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
