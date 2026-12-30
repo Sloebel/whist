@@ -55,7 +55,7 @@ const MobileTable: React.FC<MobileTableProps> = ({
       <Row gutter={1} className={`table-row`}>
         <Col span={4}>
           <div className="table-cell">
-            <TrophyTwoTone twoToneColor="#52c41a" />
+            <TrophyTwoTone twoToneColor="#1b6e3c" />
           </div>
         </Col>
         {getLeagueScoresCol(players, leagueScores)}

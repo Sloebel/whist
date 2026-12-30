@@ -60,7 +60,7 @@ class ResumeLeague extends Component<IResumeLeagueProps, IResumeLeagueState> {
 									<a href="#!" onClick={(e) => { e.preventDefault(); this.closeModal(item.leagueID); }} className="league-item">
 										{item.title}
 										{item.isDemo && (
-											<Tag color="orange" style={{ marginLeft: 8 }}>
+											<Tag style={{ marginLeft: 8 }}>
 												Demo
 											</Tag>
 										)}

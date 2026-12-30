@@ -18,13 +18,15 @@
 		gap: 3px;
 
 		svg {
-			width: 22px;
-			height: 22px;
+			width: 24px;
+			height: 24px;
+			padding: 3px;
+			border-radius: 6px;
+			background: var(--surface);
 		}
 	}
 
 	.trump-bid-pass {
-		color: #d48806;
 		font-weight: 600;
 		font-size: 18px;
 		text-align: center;

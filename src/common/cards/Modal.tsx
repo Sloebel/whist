@@ -41,7 +41,7 @@ const CardsModal: React.FC<CardsModalProps> = ({ trump, onChange, disabled, visi
 	return (
 		<div className="cards-modal">
 			trump
-			<Button ghost className="card-btn" onClick={() => setVisible(true)} disabled={disabled}>
+			<Button className="card-btn" onClick={() => setVisible(true)} disabled={disabled}>
 				{trump ? trump === 'NT' ? 'NT' : <Icon component={trumpIconMap[trump]} /> : <QuestionOutlined />}
 			</Button>
 			<Modal footer={null} open={visible} onCancel={() => setVisible(false)} className="cards-modal-dialog">

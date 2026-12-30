@@ -105,20 +105,21 @@
 	border-radius: 4px;
 	cursor: pointer;
 	font-size: 20px;
-	color: var(--primary);
+	color: var(--on-dark-soft);
 	transition:
 		left 0.3s cubic-bezier(0.78, 0.14, 0.15, 0.86),
 		background 0.3s,
 		color 0.3s;
 
-	&.drawer-open {
+	&.drawer-open,
+	&.drawer-open:hover {
 		left: 245px;
-		background: #fff;
-		color: #333;
+		background: var(--surface);
+		color: var(--ink);
 	}
 
 	&:hover {
-		color: var(--primary-hover);
+		color: var(--on-dark);
 	}
 }
 

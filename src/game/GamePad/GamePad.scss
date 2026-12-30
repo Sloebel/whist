@@ -33,9 +33,11 @@
 	}
 }
 
-.toggle-sound-btn {
+.toggle-sound-btn.ant-btn {
+	color: var(--on-dark-soft) !important;
+
 	&:not(.is-mute) {
-		color: var(--dark);
+		color: var(--on-dark) !important;
 	}
 }
 
@@ -48,8 +50,11 @@
 	position: relative;
 	overflow: hidden;
 	font-size: inherit;
+	background: var(--table);
+	color: var(--on-dark);
 
 	h3 {
+		color: inherit;
 		margin-bottom: 12px;
 		padding-left: 6px;
 	}
@@ -67,12 +72,12 @@
 	.factor-indicator,
 	.fell-indicator {
 		line-height: 20px;
-		background: #fff;
+		background: var(--surface);
 		border-radius: 15px;
 		text-align: center;
 		padding: 0 6px;
 		margin-top: 2px;
-		color: red;
+		color: var(--missed);
 	}
 
 	.number-pad-placement {
@@ -91,65 +96,64 @@
 			min-width: 160px;
 			height: 44px;
 			font-size: 16px;
-			font-weight: 600;
-			border-radius: 8px;
-			background: var(--success, #52c41a);
-			border-color: var(--success, #52c41a);
-			color: #fff;
-			box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
-			animation: confirm-pulse 2s ease-in-out infinite;
-			transition: all 0.25s ease;
-
-			&:hover,
-			&:focus {
-				background: var(--success-hover, #73d13d);
-				border-color: var(--success-hover, #73d13d);
-				box-shadow: 0 3px 10px rgba(82, 196, 26, 0.35);
-				transform: translateY(-1px);
-			}
-
-			&:active {
-				transform: translateY(0);
-				box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
-			}
-		}
-
-		@keyframes confirm-pulse {
-			0%,
-			100% {
-				box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
-			}
-			50% {
-				box-shadow: 0 2px 12px rgba(82, 196, 26, 0.4);
-			}
 		}
 	}
 
-	.trump-highest-bidder {
-		.ant-badge-count {
-			font-size: 10px;
-			line-height: 18px;
-			height: 18px;
-			min-width: 18px;
-			padding: 0 4px;
-			box-shadow: 0 0 6px 2px rgba(245, 34, 45, 0.5);
-			animation: trump-badge-pulse 1.5s ease-in-out infinite;
+	/* Seats: dark by default, light outline for the player whose turn it is, gold when you must act */
+	.item .ant-radio-button-wrapper {
+		background: var(--seat);
+		border-color: var(--seat);
+		border-left-width: 1px;
+		border-radius: 10px !important;
+		color: var(--on-dark);
+
+		&::before {
+			content: none;
 		}
 
-		@keyframes trump-badge-pulse {
-			0%,
-			100% {
-				box-shadow: 0 0 6px 2px rgba(245, 34, 45, 0.5);
-			}
-			50% {
-				box-shadow: 0 0 10px 4px rgba(245, 34, 45, 0.7);
-			}
+		&:hover {
+			color: var(--on-dark) !important;
 		}
+	}
 
-		.ant-radio-button-wrapper {
-			border-color: #f5222d;
-			box-shadow: 0 0 4px rgba(245, 34, 45, 0.3);
+	.item .ant-radio-button-wrapper-checked.ant-radio-button-wrapper {
+		background: var(--action) !important;
+		border-color: var(--action) !important;
+		color: var(--ink) !important;
+	}
+
+	.mode-remote & .item2,
+	.mode-remote & .item4,
+	.mode-remote & .item6,
+	&.own-passed .item8 {
+		.ant-radio-button-wrapper-checked.ant-radio-button-wrapper {
+			background: var(--seat) !important;
+			border-color: var(--on-dark) !important;
+			box-shadow: 0 0 0 2px var(--on-dark);
+			color: var(--on-dark) !important;
 		}
+	}
+
+	&.own-passed .item8 .ant-radio-button-wrapper-checked.ant-radio-button-wrapper {
+		border-color: var(--seat) !important;
+		box-shadow: none;
+	}
+
+	/* Highest bidder mark */
+	.item .ant-badge-count,
+	.item .ant-badge-dot {
+		background: var(--surface);
+		box-shadow: 0 0 0 2px var(--seat);
+		color: var(--ink);
+	}
+
+	.item .ant-badge-count {
+		font-size: 11px;
+		font-weight: 600;
+		line-height: 18px;
+		height: 18px;
+		min-width: 18px;
+		padding: 0 4px;
 	}
 
 	.hand-cards-container {
@@ -216,42 +220,5 @@
 			box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
 		}
 
-		.claim-btn {
-			background: var(--success);
-			border-color: var(--success);
-			color: #fff;
-
-			&:hover,
-			&:focus {
-				background: var(--success-hover);
-				border-color: var(--success-hover);
-				box-shadow: 0 3px 10px var(--success-shadow);
-				transform: translateY(-1px);
-			}
-
-			&:active {
-				transform: translateY(0);
-				box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
-			}
-		}
-
-		.drop-cards-btn {
-			background: #d48806;
-			border-color: #d48806;
-			color: #fff;
-
-			&:hover,
-			&:focus {
-				background: #faad14;
-				border-color: #faad14;
-				box-shadow: 0 3px 10px rgba(212, 136, 6, 0.35);
-				transform: translateY(-1px);
-			}
-
-			&:active {
-				transform: translateY(0);
-				box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
-			}
-		}
 	}
 }

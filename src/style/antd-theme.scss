@@ -75,7 +75,7 @@
 .ant-input,
 .ant-select-selector,
 .ant-card {
-	border-radius: 4px !important;
+	border-radius: 8px !important;
 }
 
 a {
@@ -166,4 +166,47 @@ a {
 
 .ant-spin-dot-item {
 	background-color: var(--primary) !important;
+
+	.app & {
+		background-color: var(--on-page) !important;
+	}
+}
+
+.ant-modal-content,
+.ant-modal-header,
+.ant-drawer-content {
+	background: var(--surface) !important;
+}
+
+.ant-modal-content {
+	border-radius: 12px !important;
+}
+
+.ant-modal-header {
+	border-radius: 12px 12px 0 0 !important;
+	border-bottom-color: var(--line) !important;
+}
+
+.ant-modal-footer {
+	border-top-color: var(--line) !important;
+}
+
+.ant-menu {
+	background: transparent !important;
+}
+
+/* The one gold button: only for something the player must do now */
+.ant-btn.btn-action,
+.ant-btn.claim-btn,
+.ant-btn.drop-cards-btn {
+	background: var(--action) !important;
+	border-color: var(--action) !important;
+	color: var(--ink) !important;
+	font-weight: 600;
+
+	&:hover,
+	&:focus {
+		background: var(--action-hover) !important;
+		border-color: var(--action-hover) !important;
+	}
 }

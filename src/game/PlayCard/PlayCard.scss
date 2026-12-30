@@ -12,6 +12,11 @@
 
   &.pre-selected {
     transform: translate3d(0px, -15px, 0px);
+
+    img {
+      outline: 3px solid var(--action);
+      border-radius: 8px;
+    }
   }
 
   &.thrown {
