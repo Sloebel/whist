@@ -1,0 +1,64 @@
+name: Browser test
+
+# Plays a short game on pull requests, and a full one at night (nightly.yml) or by hand: browser-test/README.md
+# Skip it with [skip-browser-test] in the pull request title. When to do that: CONTRIBUTING.md
+on:
+  pull_request:
+    paths:
+      - src/**
+      - public/**
+      - functions/**
+      - mock/**
+      - scripts/**
+      - browser-test/**
+      - package.json
+      - package-lock.json
+      - .npmrc
+      - .nvmrc
+      - config-overrides.js
+      - tsconfig.json
+      - firebase.mock.json
+      - .github/workflows/browser-test.yml
+      - '!**/*.md'
+  workflow_call:
+  # Started by hand: Actions > Browser test > Run workflow, then choose a branch. Plays a full game.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser-test:
+    name: Game with four players
+    if: ${{ !contains(github.event.pull_request.title, '[skip-browser-test]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
+      # For the database emulator.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - run: npm ci
+      - run: npm --prefix functions ci
+      - run: npm run test:browser${{ github.event_name == 'pull_request' && ':short' || '' }}
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: browser-test-report
+          path: browser-test/report
+          retention-days: 14
