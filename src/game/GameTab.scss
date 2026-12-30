@@ -125,7 +125,9 @@
 	.game-header {
 		text-align: left;
 		padding-left: 6px;
+		color: var(--on-page);
 	}
+
 	/* The columns are 1px apart, and this colour shows between them */
 	.table-header,
 	.table-row {
@@ -241,7 +243,15 @@
 	}
 
 	&.view-table {
-		background: var(--surface);
+		background: var(--page);
+
+		.round-navigation .ant-btn {
+			color: var(--on-page) !important;
+
+			&[disabled] {
+				opacity: 0.6;
+			}
+		}
 	}
 
 	&.view-panel .round-navigation .ant-btn {
@@ -425,7 +435,7 @@
 		}
 
 		.my-carousel-slide:first-child {
-			background: var(--surface);
+			background: var(--page);
 		}
 
 		.my-carousel-slide {
