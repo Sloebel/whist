@@ -52,6 +52,11 @@ export class FakeDatabase {
 			});
 
 		return {
+			last: (count: number) =>
+				this.ref(path, value => {
+					const entries = Object.entries(filter(value) || {}).slice(-count);
+					return entries.length ? Object.fromEntries(entries) : null;
+				}),
 			child: (child: string) => this.ref(`${path}/${child}`),
 			key: split(path).pop(),
 			on: (event: string, listener: Listener['callback']) => {
@@ -77,7 +82,10 @@ export class FakeDatabase {
 			push: () => ({ key: `new${++this.lastKey}` }),
 			onDisconnect: () => ({ remove: () => Promise.resolve(), cancel: () => Promise.resolve() }),
 			orderByChild: (child: string) => ({
-				equalTo: (expected: unknown) => onlyKeys((_key, item) => item?.[child] === expected)
+				equalTo: (expected: unknown) => {
+					const query = onlyKeys((_key, item) => item?.[child] === expected);
+					return { ...query, limitToLast: (count: number) => query.last(count) };
+				}
 			}),
 			orderByKey: () => ({ endAt: (last: string) => onlyKeys(key => key <= last) })
 		};

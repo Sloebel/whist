@@ -16,8 +16,8 @@ interface IMainState {
 	resumeLeague: boolean;
 	theme: boolean;
 	loading: boolean;
-	// undefined while looking for it, null when there is none
-	gameInProgress?: IGameInProgress | null;
+	// newest first, undefined while looking for them
+	gamesInProgress?: IGameInProgress[];
 }
 
 interface IMainProps extends RouteComponentProps {}
@@ -57,36 +57,31 @@ class Main extends Component<IMainProps, IMainState> {
 				);
 
 				this.setState({ activeLeagues, loading: false });
-				this.findGameInProgress(activeLeagues);
+				this.findGamesInProgress(activeLeagues);
 			} else {
-				this.setState({ gameInProgress: null });
+				this.setState({ gamesInProgress: [] });
 			}
 		});
 	}
 
-	private async findGameInProgress(activeLeagues: ILeagueModel[]) {
+	private async findGamesInProgress(activeLeagues: ILeagueModel[]) {
 		const search = ++this.latestSearch;
-		let gameInProgress: IGameInProgress | null = null;
+		let gamesInProgress: IGameInProgress[] = [];
 
 		try {
-			gameInProgress = await LeagueService.findGameInProgress(activeLeagues);
+			gamesInProgress = await LeagueService.findGamesInProgress(activeLeagues);
 		} catch (error) {
-			console.error('Could not look for a game in progress', error);
+			console.error('Could not look for games in progress', error);
 		}
 
 		// skip the answer if the leagues changed or the player left while waiting for it
 		if (search === this.latestSearch) {
-			this.setState({ gameInProgress });
+			this.setState({ gamesInProgress });
 		}
 	}
 
-	private continueGame = () => {
-		const { gameInProgress } = this.state;
-
-		if (gameInProgress) {
-			const { leagueID, gameID } = gameInProgress;
-			this.props.history.push(`${routes.LEAGUE}/${leagueID}${routes.GAME}/${gameID}`);
-		}
+	private continueGame = ({ leagueID, gameID }: IGameInProgress) => {
+		this.props.history.push(`${routes.LEAGUE}/${leagueID}${routes.GAME}/${gameID}`);
 	};
 
 	private showResumeLeagueDialog = () => {
@@ -125,7 +120,7 @@ class Main extends Component<IMainProps, IMainState> {
 		return (
 			<div className="app-main">
 				<ContinueGame
-					game={this.state.gameInProgress}
+					games={this.state.gamesInProgress}
 					hasLeagues={this.state.activeLeagues.length > 0}
 					onContinue={this.continueGame}
 				/>
