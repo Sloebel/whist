@@ -41,5 +41,6 @@ Israeli-style whist for four players. React app on GitHub Pages, with Firebase f
 - `docs/DATA_MODEL.md`: what is saved where, and who writes it
 - `docs/DEPLOY.md`: releases
 - `CONTRIBUTING.md`: issues, branch names, commits and PRs
+- `.claude/skills/whist-pr/SKILL.md`: the steps from issue to merged PR, with pictures and clips
 
 Skip `package-lock.json` and `src/images/playCards`. They are large and rarely useful.
