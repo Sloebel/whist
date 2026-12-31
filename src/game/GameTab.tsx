@@ -327,6 +327,11 @@ class GameTab extends Component<IGameTabProps, IGameTabState> {
 					} else if (row.factor > 1) {
 						newData[row.round].factor = row.factor;
 					}
+
+					// The totals were added up before the round was marked as fallen
+					for (let i = 0; i < 4; i++) {
+						this.calculatePlayerScore(row, i, newData, index, stateToUpdate);
+					}
 				} else if (row.fell) {
 					row.fell = false;
 
@@ -361,15 +366,14 @@ class GameTab extends Component<IGameTabProps, IGameTabState> {
 					this.updateGameStatus(GAME_STATUS.FINISHED);
 
 					// round summary league scores
-					const { totalScore0, totalScore1, totalScore2, totalScore3 } = this.state.gameData;
+					// An edit from fallen to standing changes all four totals, not only this player's
+					const { totalScore0, totalScore1, totalScore2, totalScore3 } = { ...this.state.gameData, ...stateToUpdate };
 					const scores: TotalScoreTypeMap = {
 						totalScore0,
 						totalScore1,
 						totalScore2,
 						totalScore3
 					};
-					const totalScore: TotalScoreType = `totalScore${player}` as TotalScoreType;
-					scores[totalScore] = stateToUpdate[totalScore];
 					summaryToUpdate = this.calculateLeagueScores({ ...scores, rounds: newData }, summaryToUpdate);
 				}
 
@@ -949,6 +953,11 @@ class GameTab extends Component<IGameTabProps, IGameTabState> {
 					allRounds.push(extraRound);
 				} else if (newRound.factor > 1) {
 					allRounds[newRound.round].factor = newRound.factor;
+				}
+
+				// The totals were added up before the round was marked as fallen
+				for (let i = 0; i < 4; i++) {
+					this.calculatePlayerScore(newRound, i, allRounds, roundIndex, gameToUpdate);
 				}
 			} else if (newRound.fell) {
 				newRound.fell = false;

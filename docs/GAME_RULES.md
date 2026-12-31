@@ -55,7 +55,7 @@ A round **falls** when all four players miss their bid. It doesn't count towards
 - **Round 12:** doesn't double round 13. If round 12 already had a higher factor, round 13 gets the same one.
 - **Round 13:** is replayed as an extra round with the same factor, until a round stands.
 
-Right after a round falls, the totals on screen still include it. The next round corrects them.
+A fallen round leaves the totals as they were. The score table crosses it out and shows no scores for it.
 
 ## League points
 
