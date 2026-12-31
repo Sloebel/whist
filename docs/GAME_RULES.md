@@ -32,7 +32,7 @@ When the bids add up to more than 13 the round is **over**. When they add up to 
 - Players must follow the suit that was led if they can.
 - The highest trump wins. Without a trump, the highest card of the suit that was led wins.
 
-**Claim (online):** after tricks 8 to 11, the app checks if the player who won the last trick is certain to win all the rest. If so, they can claim them, and everyone shows their cards. This is behind the `CLAIM_ENABLED` flag.
+**Claim (online):** after tricks 8 to 11, the app checks if the player who won the last trick is certain to win all the rest. If so, they can claim them, and everyone shows their cards. The offer ends when the next trick starts. This is behind the `CLAIM_ENABLED` flag.
 
 ## Round score
 

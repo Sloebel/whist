@@ -42,7 +42,7 @@
     "test:browser:short": "playwright test --config browser-test/playwright.config.mjs --grep @short",
     "lint": "eslint src --ext .ts,.tsx --max-warnings 0",
     "typecheck": "tsc --noEmit && npm --prefix functions run build",
-    "check": "npm run lint && npm run typecheck && npm test -- --run && npm run build",
+    "check": "npm run lint && npm run typecheck && npm --prefix functions test && npm test -- --run && npm run build",
     "firebase:login": "npx firebase-tools login",
     "firebase:deploy": "npx --yes firebase-tools@16.0.1 deploy --only functions"
   },

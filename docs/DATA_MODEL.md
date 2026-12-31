@@ -78,7 +78,7 @@ Only online:
 | `passedPlayers` | Seats that passed, when `FLUID_HIGHEST_BIDDER_FLOW` is off |
 | `currentHand` | The trick being played, 1 to 13 |
 | `handsState/<hand>` | One trick: `status`, `turnOf`, `thrownCards` and, when finished, `handWinner` |
-| `claimApproved` | `{ player }`, set by the claim function |
+| `claimApproved` | `{ player }`, set by the claim function. Removed with the first card of the next trick |
 | `claimActivated` | `true` after the player claims |
 | `revealedCards/<seat>` | The cards shown after a claim |
 
@@ -105,4 +105,4 @@ The game is created when the other three have joined.
 
 ## The function
 
-`validateClaim` (`functions/src/claim`) gets only a league, a game and a round. It reads the rest from the database, checks the claim, and saves or removes `claimApproved`.
+`validateClaim` (`functions/src/claim`) gets only a league, a game and a round. It reads the rest from the database, checks the claim, and saves or removes `claimApproved`. It changes nothing if the next trick has started.

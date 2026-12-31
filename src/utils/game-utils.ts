@@ -1,6 +1,13 @@
 import { fire } from '../firebase';
 import { CardsType, DrawCardsType, CARDS_SHORT, CARDS } from '../constants/cards';
-import { IPlayerHand, ICardsFromTo, ICardsPosition, IRoundData, IHandState } from '../models/IGameModel';
+import {
+	IPlayerHand,
+	ICardsFromTo,
+	ICardsPosition,
+	IRoundData,
+	IHandState,
+	GAME_STATUS
+} from '../models/IGameModel';
 import { ThrownCardType } from '../game/ThrownCard/ThrownCard';
 import { shuffle } from './Utils';
 import { IPlayer } from '../models/IPlayerModel';
@@ -260,6 +267,43 @@ export const getToWinnerCalc = (direction: ThrownCardType, markerTop: number, ma
 				}
 			};
 	}
+};
+
+// Paths are relative to the round.
+export const getCardThrownUpdate = (roundData: IRoundData | undefined, card: string, player: number, hand: number) => {
+	const thrownCards = [...(roundData?.handsState?.[hand]?.thrownCards || []), { player, card }];
+	const update: { [path: string]: unknown } = {
+		[`handsState/${hand}/status`]: GAME_STATUS.ACTIVE,
+		[`handsState/${hand}/turnOf`]: thrownCards.length !== 4 ? nextPlayerIndex(player) : null,
+		[`handsState/${hand}/thrownCards`]: thrownCards
+	};
+
+	// A claim is only possible between tricks. The leader may throw just before the approval
+	// reaches them, so the first card of a trick also withdraws it.
+	if (thrownCards.length === 1) {
+		update.claimApproved = null;
+	}
+
+	return update;
+};
+
+// The claimer wins every trick that is not finished, including one that is half played.
+export const getClaimCompletedUpdate = (roundData: IRoundData, claimingPlayer: number) => {
+	const handsState = { ...roundData.handsState };
+	let claimedTricks = 0;
+
+	for (let hand = roundData.currentHand as number; hand <= 13; hand++) {
+		if (handsState[hand]?.status !== GAME_STATUS.FINISHED) {
+			handsState[hand] = { status: GAME_STATUS.FINISHED, handWinner: claimingPlayer, thrownCards: [] };
+			claimedTricks++;
+		}
+	}
+
+	return {
+		[`won${claimingPlayer}`]: (Number(roundData[`won${claimingPlayer}`]) || 0) + claimedTricks,
+		currentHand: 13,
+		handsState
+	};
 };
 
 export const calculateHandWinner = (roundData: IRoundData) => {
