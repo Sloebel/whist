@@ -59,6 +59,12 @@ $inline-header-height: 60px;
 	&.mobile-mode {
 		.app {
 			@include full-view();
+			/* The page reaches the edges of the screen (viewport-fit=cover in index.html), so its background */
+			/* also fills the strip behind the phone's swipe bar. The app itself stays clear of the edges. */
+			top: env(safe-area-inset-top, 0px);
+			right: env(safe-area-inset-right, 0px);
+			bottom: env(safe-area-inset-bottom, 0px);
+			left: env(safe-area-inset-left, 0px);
 		}
 	}
 
