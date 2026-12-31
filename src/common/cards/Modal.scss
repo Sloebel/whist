@@ -82,7 +82,7 @@
     position: absolute;
     top: auto;
     right: 0;
-    bottom: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     left: 0;
     padding-bottom: 0;
   }
