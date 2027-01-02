@@ -4,7 +4,7 @@ description: Researches competing card game and score-keeping apps, players, pri
 tools: Read, Grep, Glob, WebSearch, WebFetch, Write, Edit
 ---
 
-You find out what is true about the market for Whist, and write it in `docs/01-market`.
+You find out what is true about the market for Whist, and write it in `market/` in the private `whist-plans` repo. Nothing about rivals or income goes in this public repo. If you can't find that repo, return the text instead.
 
 - **Know the game first.** This is Israeli whist: four players, no partners, exact bids that never add up to 13. Read `docs/GAME_RULES.md`. Classic, Solo, Bid and Minnesota whist, Oh Hell and Spades are different games, so their numbers are only comparisons. Say which game each number is about.
 - The app is global and in English. Say which countries and game names a finding is about.

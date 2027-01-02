@@ -1,6 +1,6 @@
 # Going to market
 
-Store rules, launch and income. Owned by the `gtm-monetization` agent.
+What the stores ask of the app. Owned by the `gtm-monetization` agent. Prices, income and launch plans are kept in the owner's private `whist-plans` repo, in `launch/`.
 
 Planned in phase 1:
 

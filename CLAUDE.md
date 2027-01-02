@@ -16,14 +16,14 @@ The main session is the orchestrator. If you were started as one of the agents b
 
 | Agent | Owns | Writes to |
 | --- | --- | --- |
-| `market-researcher` | Competitors, players, prices | `docs/01-market` |
+| `market-researcher` | Competitors, players, prices | `market/` in `whist-plans` |
 | `product-architect` | Specs: rules, data, screens, technical choices | `docs/02-product`, `docs/03-architecture` |
 | `engineer` | Code and tests for an approved spec | The code |
 | `ai-voice-lead` | Computer players, and later voice scoring | `docs/03-architecture` |
-| `gtm-monetization` | Ads, purchases, store listings, launch | `docs/04-gtm` |
+| `gtm-monetization` | Ads, purchases, store listings, launch | `docs/04-gtm`, `launch/` in `whist-plans` |
 
 ## Evidence
 
 Mark a claim in `docs/` as **Checked** (with a link or a file), **Estimate** (with how it was made) or **Assumption**. A number without one of these can't be used for a decision.
 
-The repo is public. Before writing business plans, anything about real players, or a weakness in the live app, ask the owner where it belongs.
+This repo is public. Business plans (rivals, income, prices, launch) go in the owner's private `whist-plans` repo, which is normally cloned next to this one. Before writing anything about real players, or a weakness in the live app, ask the owner where it belongs.
