@@ -13,4 +13,4 @@ paths:
 - Check both themes. Use the variables in `src/style/theme-vars.scss`, not fixed colours.
 - Don't rely on colour alone. Suits need their symbol.
 - Every action shows that something is happening, and what to do if the connection drops.
-- Leave room for longer text, and for Hebrew, which runs from right to left. Use `margin-inline-start` and similar in new styles. Card corners and numbers don't flip.
+- The app is in English. Leave room for longer text, so another language can be added later.

@@ -2,7 +2,7 @@
 
 # Studio
 
-The goal is a polished iOS and Android app for Israeli whist that does two things well: keep score when friends play with real cards, and play online. One person owns it, and approves every step.
+The goal is a polished iOS and Android app for Israeli whist that does two things well: keep score when friends play with real cards, and play online. It is for players everywhere, in English. "Israeli whist" is only the name of the rules. One person owns it, and approves every step.
 
 ## How work runs
 

@@ -19,4 +19,4 @@ You design the parts of Whist that decide or listen. Write in `docs/03-architect
 
 - Only for games with real cards, and only while the player holds a button.
 - It fills in a suggestion. The player confirms it, and can undo.
-- Test in Hebrew and English, with real noise around the table. Say what is sent off the phone and what is kept.
+- Start with English in different accents, with real noise around the table. Say what is sent off the phone and what is kept.
